@@ -15,6 +15,15 @@
         programs = {
           nixfmt.enable = true;
 
+          oxfmt = {
+            enable = true;
+            excludes = [
+              "*.yaml"
+              "*.yml"
+              "LICENSE.md"
+            ];
+          };
+
           shfmt = {
             enable = true;
             indent_size = null;
