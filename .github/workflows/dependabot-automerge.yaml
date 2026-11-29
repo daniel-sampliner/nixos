@@ -32,8 +32,6 @@ jobs:
         uses: dependabot/fetch-metadata@v3
 
       - id: app-token
-        if: >-
-          contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.metadata.outputs.update-type)
         uses: actions/create-github-app-token@v3.4.0
         with:
           client-id: ${{ vars.BOT_APP_ID }}
@@ -43,8 +41,6 @@ jobs:
 
       - name: arm auto-merge
         id: arm
-        if: >-
-          contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.metadata.outputs.update-type)
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -59,4 +55,13 @@ jobs:
           if [[ "$(gh pr view "${PR:?}" --json autoMergeRequest --jq '.autoMergeRequest != null')" == true ]]; then
             gh pr merge "${PR}" --disable-auto
           fi
-          : gh pr merge "${PR}" --auto --squash --subject "${subject:?}" --body-file "${body:?}"
+          gh pr merge "${PR}" --auto --squash --subject "${subject:?}" --body-file "${body:?}"
+
+      - name: approve
+        id: approve
+        if: >-
+          contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.metadata.outputs.update-type)
+        env:
+          GH_TOKEN: ${{ secrets.GH_APPROVAL_PAT }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr review "${PR}" --approve
