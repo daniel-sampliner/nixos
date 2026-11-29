@@ -13,6 +13,10 @@ updates:
       cronjob: "0 0 * * *"
       timezone: "Etc/UTC"
 
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+
     cooldown:
       default-days: 7
 
