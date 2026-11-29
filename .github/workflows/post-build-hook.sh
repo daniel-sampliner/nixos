@@ -4,11 +4,15 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-[[ ! -p "$GH_CACHE_POST_BUILD_HOOK_DIR/fifo" ]] && exit 0
+[[ -n ${OUT_PATHS:-} ]] || exit 0
+socket=$GH_CACHE_POST_BUILD_HOOK_DIR/socket
+[[ -S $socket ]] || exit 0
 
-read -r -a out_paths <<<"${OUT_PATHS:-}"
+read -r -a out_paths <<<"$OUT_PATHS"
+out_paths=("${out_paths[@]/#/localhost}")
 
-for out_path in "${out_paths[@]}"; do
-	# shellcheck disable=SC2016
-	timeout 5 sh -c 'echo "$1" >>"$2"' _ "$out_path" "$GH_CACHE_POST_BUILD_HOOK_DIR/fifo"
-done
+curl \
+	--max-time 5 \
+	--parallel \
+	--unix-socket "$socket" \
+	"${out_paths[@]}"

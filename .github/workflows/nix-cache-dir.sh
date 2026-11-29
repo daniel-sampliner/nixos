@@ -6,5 +6,5 @@
 
 set -eu
 
-mkdir -p "${CACHE_DIR:?}"/{nar,narinfo,build-trace-v2,log}
+mkdir -p "${CACHE_DIR:?}/nar"
 sudo chown -Rc "${USER:?}" "${CACHE_DIR:?}"

@@ -50,13 +50,6 @@ jobs:
         if: ${{ inputs.cache-enabled }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
 
-      - name: run post-build-hook daemon
-        if: ${{ inputs.cache-enabled }}
-        background: true
-        id: post-build-hook-daemon
-        run: |
-          bash "${GITHUB_WORKSPACE:?}/.github/workflows/post-build-hook-daemon.sh"
-
       - uses: actions/cache@v6.1.0
         if: ${{ inputs.cache-enabled }}
         id: cache
@@ -73,25 +66,25 @@ jobs:
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"
 
       - uses: cachix/install-nix-action@v31.11.2
-        if: ${{ inputs.cache-enabled }}
-        with:
-          extra_nix_config: |
-            extra-substituters = ${{ env.CACHE_URL }}
-            post-build-hook = ${{ env.GH_CACHE_POST_BUILD_HOOK_DIR }}/script
-
-      - uses: cachix/install-nix-action@v31.11.2
-        if: ${{ !inputs.cache-enabled }}
 
       - uses: cachix/cachix-action@v17
         with:
           name: ${{ github.repository_owner }}
           signingKey: ${{ secrets.CACHIX_SIGNING_KEY }}
 
-      # cachix use replaces substituters in the user config; re-add the file
-      # cache dropped from the system config.
-      - name: re-add nix store cache substituter
+      - name: run nix cache server
         if: ${{ inputs.cache-enabled }}
-        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-substituter.sh"
+        uses: actions/github-script@v9.0.0
+        id: nix-cache-server
+        background: true
+        with:
+          script: |
+            const { start } = require(`${process.env.GITHUB_WORKSPACE}/.github/workflows/nix-cache-server.js`);
+            await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.CACHE_DIR, { exec, io });
+
+      - name: use nix cache server
+        if: ${{ inputs.cache-enabled }}
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/use-nix-cache-server.sh"
 
       - name: build
         env:
@@ -123,6 +116,6 @@ jobs:
             const ret = await script(process.env.ctr, ${{ inputs.release }}, { core, exec });
             if (!ret) core.setFailed("failed to push all tags");
 
-      - name: stop post-build-hook daemon
+      - name: stop nix cache server
         if: ${{ inputs.cache-enabled && always() }}
-        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-daemon-teardown.sh"
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
