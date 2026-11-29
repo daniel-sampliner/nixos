@@ -6,11 +6,16 @@
 
 set -eu
 
-: "${GH_CACHE_POST_BUILD_HOOK_DIR:?}"
+cachix_post_build_hook=
+if [[ ${CACHIX_PUSH:-} == true && -n ${CACHIX_DAEMON_DIR:-} ]]; then
+	cachix_post_build_hook=$CACHIX_DAEMON_DIR/post-build-hook.sh
+fi
+export CACHIX_POST_BUILD_HOOK=$cachix_post_build_hook
 
-post_build_hook=$GH_CACHE_POST_BUILD_HOOK_DIR/post-build-hook.sh
+post_build_hook=${GH_CACHE_POST_BUILD_HOOK_DIR:?}/post-build-hook.sh
+
 # shellcheck disable=SC2016
-envsubst '$GH_CACHE_POST_BUILD_HOOK_DIR' \
+envsubst '$GH_CACHE_POST_BUILD_HOOK_DIR $CACHIX_POST_BUILD_HOOK' \
 	<"${GITHUB_WORKSPACE:?}/.github/workflows/post-build-hook.sh" \
 	>"$post_build_hook"
 chmod a+x "$post_build_hook"

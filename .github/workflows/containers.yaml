@@ -12,8 +12,8 @@ on:
         type: string
         required: true
 
-      cache-enabled:
-        description: Run the nix store cache path
+      cachix-push:
+        description: Push built paths to Cachix; the local nix store cache always runs
         type: boolean
         default: false
 
@@ -47,11 +47,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: set nix store cache env
-        if: ${{ inputs.cache-enabled }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
 
       - uses: actions/cache@v6.1.0
-        if: ${{ inputs.cache-enabled }}
         id: cache
         with:
           path: |
@@ -62,7 +60,6 @@ jobs:
             nix-ctr-v1-
 
       - name: ensure nix store cache is runner-writable
-        if: ${{ inputs.cache-enabled }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"
 
       - uses: cachix/install-nix-action@v31.11.2
@@ -70,10 +67,9 @@ jobs:
       - uses: cachix/cachix-action@v17
         with:
           name: ${{ github.repository_owner }}
-          signingKey: ${{ secrets.CACHIX_SIGNING_KEY }}
+          signingKey: ${{ inputs.cachix-push && secrets.CACHIX_SIGNING_KEY || '' }}
 
       - name: run nix cache server
-        if: ${{ inputs.cache-enabled }}
         uses: actions/github-script@v9.0.0
         id: nix-cache-server
         background: true
@@ -83,7 +79,8 @@ jobs:
             await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.CACHE_DIR, { exec, io });
 
       - name: use nix cache server
-        if: ${{ inputs.cache-enabled }}
+        env:
+          CACHIX_PUSH: ${{ inputs.cachix-push }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/use-nix-cache-server.sh"
 
       - name: build
@@ -117,5 +114,5 @@ jobs:
             if (!ret) core.setFailed("failed to push all tags");
 
       - name: stop nix cache server
-        if: ${{ inputs.cache-enabled && always() }}
+        if: ${{ always() }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"

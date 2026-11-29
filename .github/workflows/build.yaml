@@ -42,7 +42,7 @@ jobs:
 
     with:
       ctrs: ${{ needs.gen-matrix.outputs.ctrs }}
-      cache-enabled: true
+      cachix-push: false
 
   homes:
     uses: ./.github/workflows/homes.yaml
@@ -54,7 +54,7 @@ jobs:
 
     with:
       homes: ${{ needs.gen-matrix.outputs.homes }}
-      cache-enabled: true
+      cachix-push: false
 
   success:
     uses: ./.github/workflows/success.yaml

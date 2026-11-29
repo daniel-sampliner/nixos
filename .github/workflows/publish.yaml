@@ -65,6 +65,7 @@ jobs:
 
     with:
       ctrs: ${{ needs.gen-matrix.outputs.ctrs }}
+      cachix-push: true
       release: true
 
   homes:
@@ -77,6 +78,7 @@ jobs:
 
     with:
       homes: ${{ needs.gen-matrix.outputs.homes }}
+      cachix-push: true
 
     secrets:
       CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
