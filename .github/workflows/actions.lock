@@ -10,6 +10,9 @@ workflows:
         - 'actions/github-script@v9.0.0'
         - 'cachix/cachix-action@v17'
         - 'cachix/install-nix-action@v31.11.2'
+    '.github/workflows/dependabot-automerge.yaml':
+        - 'actions/create-github-app-token@v3.3.0'
+        - 'dependabot/fetch-metadata@v3'
     '.github/workflows/gen-matrix.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
@@ -63,3 +66,8 @@ dependencies:
         commit: 'sha1-448cde739abec1eaf0646249e3d25bb8d9bc7702'
         owner_id: 36824654
         repo_id: 212301524
+    'dependabot/fetch-metadata@v3':
+        ref: 'v3'
+        commit: 'sha1-25dd0e34f4fe68f24cc83900b1fe3fe149efef98'
+        owner_id: 27347476
+        repo_id: 371068214
