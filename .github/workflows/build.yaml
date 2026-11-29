@@ -13,7 +13,6 @@ on:
       - "!main"
       - "!nix-update/**"
       - "!dependabot/**"
-      - "nix-update/pr"
 
   workflow_dispatch:
 
