@@ -62,7 +62,7 @@ jobs:
       - name: ensure nix store cache is runner-writable
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"
 
-      - uses: cachix/install-nix-action@v31.11.2
+      - uses: cachix/install-nix-action@v32.0.0
 
       - uses: cachix/cachix-action@v17
         with:
