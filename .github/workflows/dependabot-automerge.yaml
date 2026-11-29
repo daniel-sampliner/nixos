@@ -52,10 +52,11 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |-
           set -euo pipefail
+          set -x
           subject="${TITLE:?} (#${PR:?})"
           body="${RUNNER_TEMP:?}/body"
           gh pr view "${PR}" --json body --jq '.body' >"${body}"
           if [[ "$(gh pr view "${PR}" --json autoMergeRequest --jq '.autoMergeRequest != null')" == true ]]; then
             gh pr merge "${PR}" --disable-auto
           fi
-          gh pr merge "${PR}" --auto --merge --subject "${subject}" --body-file "${body}"
+          : gh pr merge "${PR}" --auto --merge --subject "${subject}" --body-file "${body}"
