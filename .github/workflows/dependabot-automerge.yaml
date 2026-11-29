@@ -49,14 +49,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PR: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
         run: |-
           set -euo pipefail
           set -x
-          subject="${TITLE:?} (#${PR:?})"
+          msg="$(gh api "repos/${GH_REPO:?}/pulls/${PR:?}/commits" --jq '.[length-1].commit.message')"
+          subject="$(printf '%s' "${msg:?}" | head -n1)"
           body="${RUNNER_TEMP:?}/body"
-          gh pr view "${PR}" --json body --jq '.body' >"${body}"
-          if [[ "$(gh pr view "${PR}" --json autoMergeRequest --jq '.autoMergeRequest != null')" == true ]]; then
+          printf '%s' "${msg}" | sed '1d' >"${body}"
+          if [[ "$(gh pr view "${PR:?}" --json autoMergeRequest --jq '.autoMergeRequest != null')" == true ]]; then
             gh pr merge "${PR}" --disable-auto
           fi
-          : gh pr merge "${PR}" --auto --merge --subject "${subject}" --body-file "${body}"
+          : gh pr merge "${PR}" --auto --squash --subject "${subject:?}" --body-file "${body:?}"
