@@ -5,9 +5,7 @@
   "enforcement": "active",
   "conditions": {
     "ref_name": {
-      "include": [
-        "refs/heads/nix-update/pr"
-      ],
+      "include": ["refs/heads/nix-update/pr"],
       "exclude": []
     }
   },

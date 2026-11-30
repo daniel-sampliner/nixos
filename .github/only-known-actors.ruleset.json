@@ -5,9 +5,7 @@
   "enforcement": "active",
   "conditions": {
     "workflow_path": {
-      "include": [
-        "~ALL"
-      ],
+      "include": ["~ALL"],
       "exclude": []
     }
   },
