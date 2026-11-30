@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const fs = require("node:fs/promises");
-const requireEnv = require("./require_env.js");
+import fs from "node:fs/promises";
+import requireEnv from "./require_env.js";
 
 const query = `mutation (
   $githubRepository: String!
@@ -39,7 +39,7 @@ async function b64EncodeFile(path) {
   return contents.toString("base64");
 }
 
-module.exports = async (commit_subject, { exec, github }) => {
+export default async (commit_subject, { exec, github }) => {
   const status = await exec.getExecOutput("git", ["status", "--porcelain=v2"]);
 
   // porcelain v2 changed-file lines: "1 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <path>".

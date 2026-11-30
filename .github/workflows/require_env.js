@@ -10,4 +10,4 @@ function requireEnv(name) {
   return value;
 }
 
-module.exports = requireEnv;
+export default requireEnv;

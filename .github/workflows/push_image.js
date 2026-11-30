@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const fs = require("fs");
-const requireEnv = require("./require_env.js");
+import fs from "node:fs";
+import requireEnv from "./require_env.js";
 
 function slugify(name) {
   return name.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/, "");
@@ -25,7 +25,7 @@ async function getIDTokenWithRetry(core, audience, attempts = 5) {
   }
 }
 
-module.exports = async (container, publish, { core, exec }) => {
+export default async (container, publish, { core, exec }) => {
   if (!container) throw new Error("container not set");
   const installable = `.#containers.entries.${container}`;
 

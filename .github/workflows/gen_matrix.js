@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-module.exports = async (installables, { core, exec }) => {
+export default async (installables, { core, exec }) => {
   await Promise.all(
     Object.entries(installables).map(([output, installable]) =>
       setOutputToAttrNames(output, installable, { core, exec }),

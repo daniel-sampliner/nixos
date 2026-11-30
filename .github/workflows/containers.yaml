@@ -75,7 +75,7 @@ jobs:
         background: true
         with:
           script: |
-            const { start } = require(`${process.env.GITHUB_WORKSPACE}/.github/workflows/nix-cache-server.js`);
+            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/nix-cache-server.js`);
             await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.CACHE_DIR, { exec, io });
 
       - name: use nix cache server
@@ -109,7 +109,7 @@ jobs:
           ctr: ${{ matrix.ctr }}
         with:
           script: |
-            const script = require(`${process.env.GITHUB_WORKSPACE}/.github/workflows/push_image.js`);
+            const { default: script } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/push_image.js`);
             const ret = await script(process.env.ctr, ${{ inputs.release }}, { core, exec });
             if (!ret) core.setFailed("failed to push all tags");
 
