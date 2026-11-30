@@ -49,5 +49,5 @@ jobs:
         id: outputs
         with:
           script: |-
-            const { default: script } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/gen_matrix.js`);
+            const { default: script } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/gen_matrix.ts`);
             await script({ ctrs: ".#containers.entries", homes: ".#homeConfigurations" }, { core, exec });

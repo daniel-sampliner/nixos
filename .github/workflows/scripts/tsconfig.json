@@ -1,8 +1,6 @@
 {
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "allowJs": true,
-    "checkJs": false,
     "erasableSyntaxOnly": true,
     "lib": ["esnext"],
     "module": "nodenext",
@@ -14,5 +12,5 @@
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["**/*.js", "**/*.cts", "**/*.mts", "**/*.ts"]
+  "include": ["**/*.cts", "**/*.mts", "**/*.ts"]
 }

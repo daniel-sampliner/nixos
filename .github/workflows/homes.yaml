@@ -68,7 +68,7 @@ jobs:
         background: true
         with:
           script: |
-            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/nix-cache-server.js`);
+            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/nix-cache-server.ts`);
             await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.CACHE_DIR, { exec, io });
 
       - name: use nix cache server
