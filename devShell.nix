@@ -2,13 +2,12 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-{ lib, ... }:
+{ ... }:
 {
   perSystem =
     {
       config,
       pkgs,
-      system,
       ...
     }:
     {
@@ -19,10 +18,13 @@
         packages = builtins.attrValues {
           inherit (pkgs)
             dix
+            gh
             home-manager
             nix-output-monitor
             nix-update
+            pnpm
             reuse
+            typescript-go
             ;
         };
       };

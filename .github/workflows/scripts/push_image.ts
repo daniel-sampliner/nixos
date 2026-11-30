@@ -2,21 +2,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const fs = require("fs");
-const requireEnv = require("./require_env.js");
+import type { Core, CoreExec } from "./action_helpers.ts";
+import fs from "node:fs";
+import requireEnv from "./require_env.ts";
 
-function slugify(name) {
+function slugify(name: string): string {
   return name.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/, "");
 }
 
-async function getIDTokenWithRetry(core, audience, attempts = 5) {
+async function getIDTokenWithRetry(core: Core, audience: string, attempts = 5): Promise<string> {
   for (let i = 1; ; i++) {
     try {
       return await core.getIDToken(audience);
     } catch (err) {
       if (i >= attempts || !/50[23]|timeout|connect/i.test(String(err))) throw err;
       const base = Math.min(30000, 2000 * 2 ** i);
-      const delay = base * (0.5 + Math.random()); // 50-150% of base: decorrelate parallel jobs
+      const delay = base * (0.5 + Math.random()); // decorrelate retries across parallel jobs
       core.warning(
         `getIDToken attempt ${i} failed: ${String(err).trim()}; retrying in ${Math.round(delay / 1000)}s`,
       );
@@ -25,7 +26,11 @@ async function getIDTokenWithRetry(core, audience, attempts = 5) {
   }
 }
 
-module.exports = async (container, publish, { core, exec }) => {
+export default async (
+  container: string,
+  publish: boolean,
+  { core, exec }: CoreExec,
+): Promise<boolean> => {
   if (!container) throw new Error("container not set");
   const installable = `.#containers.entries.${container}`;
 
@@ -50,14 +55,14 @@ module.exports = async (container, publish, { core, exec }) => {
   console.log("");
   const repository = repository_eval.stdout.trim();
 
-  const skopeo_args = [
+  const skopeo_args: string[] = [
     "--dest-compress-format",
     "zstd:chunked",
     "--dest-precompute-digests",
     "--retry-times",
     "5",
   ];
-  const tags = [requireEnv("GITHUB_SHA"), github_ref_name_slug];
+  const tags: string[] = [requireEnv("GITHUB_SHA"), github_ref_name_slug];
 
   const sigstore_params_path = `${requireEnv("RUNNER_TEMP")}/sigstore-params.yaml`;
   if (publish) {
@@ -68,13 +73,13 @@ module.exports = async (container, publish, { core, exec }) => {
       "--json",
       `${installable}.meta.tags`,
     ]);
-    tags.push(...JSON.parse(tags_eval.stdout));
+    tags.push(...(JSON.parse(tags_eval.stdout) as string[]));
   }
   console.debug("skopeo_args:", skopeo_args);
   console.debug("tags:", tags);
 
   let any_failed = false;
-  const pushed_tags = [];
+  const pushed_tags: string[] = [];
   for (const tag of tags) {
     core.startGroup(`pushing ${repository}:${tag}`);
 

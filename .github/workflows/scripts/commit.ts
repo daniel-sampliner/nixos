@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const fs = require("node:fs/promises");
-const requireEnv = require("./require_env.js");
+import fs from "node:fs/promises";
+import requireEnv from "./require_env.ts";
+import type { ExecGitHub } from "./action_helpers.ts";
 
 const query = `mutation (
   $githubRepository: String!
@@ -34,12 +35,28 @@ const query = `mutation (
   }
 }`;
 
-async function b64EncodeFile(path) {
+type FileAddition = { path: string; contents: string };
+type CommitVariables = {
+  githubRepository: string;
+  branchName: string;
+  expectedHeadOid: string;
+  commitHeadline: string;
+  commitBody: string;
+  additions: FileAddition[];
+};
+type CommitResult = {
+  createCommitOnBranch: { commit: { url: string; oid: string } };
+};
+
+async function b64EncodeFile(path: string): Promise<string> {
   const contents = await fs.readFile(path);
   return contents.toString("base64");
 }
 
-module.exports = async (commit_subject, { exec, github }) => {
+export default async (
+  commit_subject: string,
+  { exec, github }: ExecGitHub,
+): Promise<CommitResult> => {
   const status = await exec.getExecOutput("git", ["status", "--porcelain=v2"]);
 
   // porcelain v2 changed-file lines: "1 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <path>".
@@ -58,7 +75,7 @@ module.exports = async (commit_subject, { exec, github }) => {
 
   const head = await exec.getExecOutput("git", ["rev-parse", "HEAD"]);
 
-  const variables = {
+  const variables: CommitVariables = {
     githubRepository: requireEnv("GITHUB_REPOSITORY"),
 
     branchName: requireEnv("BRANCH"),
@@ -70,6 +87,6 @@ module.exports = async (commit_subject, { exec, github }) => {
     additions,
   };
 
-  const result = await github.graphql(query, variables);
+  const result = await github.graphql<CommitResult>(query, variables);
   return result;
 };

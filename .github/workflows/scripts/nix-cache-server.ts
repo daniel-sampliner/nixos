@@ -13,6 +13,8 @@ import { mkdtempDisposable, open, rename, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 
+import type { Exec, ExecIo, Io } from "./action_helpers.ts";
+
 const BATCH_SIZE = 16;
 const IDLE_MS = 5000;
 // A flush takes at most this many paths: it bounds the argv size for
@@ -22,18 +24,32 @@ const MAX_BATCH = BATCH_SIZE * 8;
 // ~41MB, so this bounds memory and open files. Gains flatten past 4.
 const SAVE_CONCURRENCY = 4;
 
-let idleTimer = null;
-let inFlight = null; // the running flush's promise, or null
+let idleTimer: NodeJS.Timeout | null = null;
+let inFlight: Promise<void> | null = null;
 let shuttingDown = false;
-const batch = new Set();
+const batch = new Set<string>();
 
-// Set by start() from its arguments. Module scope because the request handler
-// and flush path reach them far from start()'s frame.
-let exec = null;
-let io = null;
-let cacheDir = null;
+// start() assigns all three before it calls server.listen, and every reader
+// below runs after that assignment.
+let exec: Exec | null = null;
+let io: Io | null = null;
+let cacheDir: string | null = null;
 
-async function fileExists(path) {
+interface CaInfo {
+  method: string;
+  hash: string;
+}
+
+interface PathInfo {
+  narSize: number;
+  narHash: string;
+  deriver?: string | null;
+  ca?: CaInfo | null;
+  references: string[];
+  storeDir: string;
+}
+
+async function fileExists(path: string): Promise<boolean> {
   try {
     await stat(path);
     return true;
@@ -42,15 +58,15 @@ async function fileExists(path) {
   }
 }
 
-// Runs fn over items with at most `limit` in flight. fn must handle its own
+// fn must handle its own errors: Promise.all would reject on the first failure
 // errors: Promise.all would reject on the first failure while the other saves
 // keep running, and that failure would surface as an unhandled rejection.
-async function pool(items, limit, fn) {
+async function pool<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
   const queue = [...items];
   await Promise.all(
     Array.from({ length: Math.min(limit, queue.length) }, async () => {
       while (queue.length > 0) {
-        await fn(queue.shift());
+        await fn(queue.shift()!);
       }
     }),
   );
@@ -71,7 +87,7 @@ const CA_METHOD_PREFIX = new Map([
 // TODO: if sha512 content-addressed paths ever need support, parse the SRI
 // instead of hardcoding sha256, and emit `${caPrefix}:${sri.algorithm}:${sri.hex}`
 // from the parsed algorithm rather than the literal below.
-function sriToHex(sri) {
+function sriToHex(sri: string): string {
   const match = sri.match(/^sha256-([A-Za-z0-9+/]+=*)$/);
   if (!match) {
     throw new Error(`not a sha256 SRI hash: ${JSON.stringify(sri)}`);
@@ -80,8 +96,7 @@ function sriToHex(sri) {
 }
 
 // A store path is `<hash>-<name>`; the first 32 chars are its own hash.
-// Returns null when the path is not a store path.
-function storePathHash(path) {
+function storePathHash(path: string): string | null {
   return basename(path).match(/^[0-9a-z]{32}/)?.[0] ?? null;
 }
 
@@ -96,7 +111,15 @@ function storePathHash(path) {
 // entries. So each entry is built from `nix path-info` metadata plus a
 // `nix store dump-path` nar, which keeps the cache to the paths actually built.
 class NarInfo {
-  constructor(path, { narSize, narHash, deriver, ca, references, storeDir }) {
+  storePath: string;
+  url: string;
+  narHash: string;
+  narSize: number;
+  references: string[];
+  deriver: string;
+  ca: string | null;
+
+  constructor(path: string, { narSize, narHash, deriver, ca, references, storeDir }: PathInfo) {
     // Validation boundary: nothing below is derived, assigned, or written until
     // every field the narinfo prints has been accepted.
     if (!path) {
@@ -133,10 +156,10 @@ class NarInfo {
     // nix accepts hex for the hash, so reuse the same base64 -> hex conversion
     // as narHash above. The table above rejected every method it does not list,
     // so a non-null caPrefix is the whole accepted domain.
-    this.ca = caPrefix ? `${caPrefix}:sha256:${sriToHex(ca.hash)}` : null;
+    this.ca = ca && caPrefix ? `${caPrefix}:sha256:${sriToHex(ca.hash)}` : null;
   }
 
-  async dump(dir) {
+  async dump(dir: string): Promise<void> {
     const finalPath = `${dir}/${this.url}`;
     // Existence alone authorizes reuse: the nar is the expensive part, and a
     // retry after a failed narinfo write must not dump it again. Content is
@@ -146,18 +169,18 @@ class NarInfo {
       return;
     }
 
-    await io.mkdirP(`${dir}/nar`);
+    await io!.mkdirP(`${dir}/nar`);
     await using tmpDir = await mkdtempDisposable(`${dir}/nar/tmp`);
     const filePath = `${tmpDir.path}/${this.narHash}.nar`;
     {
       await using file = await open(filePath, "w");
 
-      const cmd = await io.which("nix", true);
+      const cmd = await io!.which("nix", true);
       const args = ["--offline", "store", "dump-path", this.storePath];
 
       console.log(`[command]${cmd} ${args.join(" ")}`);
       const child = spawn(cmd, args, { stdio: ["ignore", file.fd, "inherit"] });
-      const [code] = await once(child, "close");
+      const [code] = (await once(child, "close")) as [number | null];
       if (code !== 0) {
         throw new Error(`\`${cmd} ${args.join(" ")}\` failed with ${code}`);
       }
@@ -166,7 +189,7 @@ class NarInfo {
     await rename(filePath, finalPath);
   }
 
-  async save(dir) {
+  async save(dir: string): Promise<void> {
     const filename = `${storePathHash(this.storePath)}.narinfo`;
     // save() is idempotent: a path that a flush already wrote can be re-queued
     // by a client retrying while it was in flight, and re-dumping it is the
@@ -175,7 +198,7 @@ class NarInfo {
     if (await fileExists(`${dir}/${filename}`)) return;
 
     await this.dump(dir);
-    await io.mkdirP(dir);
+    await io!.mkdirP(dir);
     await using tmpDir = await mkdtempDisposable(`${dir}/tmp`);
     {
       await using file = await open(`${tmpDir.path}/${filename}`, "w");
@@ -196,7 +219,7 @@ References: ${this.references.join(" ")}
   }
 }
 
-function takeBatch() {
+function takeBatch(): string[] {
   const paths = [];
   for (const path of batch) {
     if (paths.length === MAX_BATCH) break;
@@ -209,7 +232,7 @@ function takeBatch() {
 // The first item of a batch owns the deadline: later arrivals join the batch
 // instead of pushing the flush out, so continuous traffic is still flushed
 // within IDLE_MS instead of waiting for BATCH_SIZE to fill.
-function scheduleIdleFlush() {
+function scheduleIdleFlush(): void {
   // While shutting down the drain loop calls flush() directly; an armed timer
   // would keep the event loop alive and delay the exit.
   if (shuttingDown) return;
@@ -220,7 +243,7 @@ function scheduleIdleFlush() {
   }, IDLE_MS);
 }
 
-function requestFlush() {
+function requestFlush(): void {
   if (batch.size >= BATCH_SIZE) {
     if (idleTimer) {
       clearTimeout(idleTimer);
@@ -238,9 +261,8 @@ function requestFlush() {
 // the same batch and the same tmp directories. Shutdown relies on join
 // semantics to await a flush it did not start. Joining does not cover
 // items queued after the running flush took its batch; the .finally
-// below re-arms the flush for those. Returns a resolved promise when
-// the batch is empty.
-function flush() {
+// below re-arms the flush for those.
+function flush(): Promise<void> {
   if (inFlight) return inFlight;
   if (batch.size === 0) return Promise.resolve();
 
@@ -253,7 +275,7 @@ function flush() {
   return inFlight;
 }
 
-async function runFlush() {
+async function runFlush(): Promise<void> {
   const paths = takeBatch();
   console.log(`::debug::flush() ${paths.length}`);
 
@@ -261,14 +283,14 @@ async function runFlush() {
     const cmd = "nix";
     const args = ["--offline", "path-info", "--json", "--json-format", "2"];
     args.push(...paths);
-    const ret = await exec.getExecOutput(cmd, args);
+    const ret = await exec!.getExecOutput(cmd, args);
 
-    const info = JSON.parse(ret.stdout).info ?? {};
+    const info: Record<string, PathInfo> = JSON.parse(ret.stdout).info ?? {};
 
     await pool(Object.entries(info), SAVE_CONCURRENCY, async ([path, metadata]) => {
       try {
         const ni = new NarInfo(path, metadata);
-        await ni.save(cacheDir);
+        await ni.save(cacheDir!);
       } catch (err) {
         // One bad entry must not abandon the rest of the batch: they were
         // already removed from `batch`, so a lost path is only recovered by
@@ -283,6 +305,7 @@ async function runFlush() {
 
 const server = createServer(async (req, res) => {
   console.log(`::debug::req.url: ${req.url}`);
+  const url = req.url ?? "";
 
   // A request that already made it onto a kept-alive socket after the signal
   // must not add work the drain loop is unaware of.
@@ -296,21 +319,21 @@ const server = createServer(async (req, res) => {
   // the 202 is the acknowledgement, not the completion. A later SIGINT/SIGTERM
   // takes shutdown()'s second-call path and forces the exit, so the drain has a
   // hard stop behind it. A repeated POST is refused by the guard above.
-  if (req.method === "POST" && req.url === "/shutdown") {
+  if (req.method === "POST" && url === "/shutdown") {
     res.writeHead(202);
     res.end(() => shutdown("POST /shutdown"));
     return;
   }
 
-  const hash = storePathHash(req.url);
+  const hash = storePathHash(url);
   if (!hash) {
-    console.log(`::debug::not a store path: ${req.url}`);
+    console.log(`::debug::not a store path: ${url}`);
     res.writeHead(400);
     res.end();
     return;
   }
 
-  const narinfo = `${cacheDir}/${hash}.narinfo`;
+  const narinfo = `${cacheDir!}/${hash}.narinfo`;
   if (await fileExists(narinfo)) {
     console.log(`::debug::${narinfo} exists`);
     res.writeHead(204);
@@ -328,7 +351,7 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  batch.add(req.url);
+  batch.add(url);
   requestFlush();
 
   console.log(`::debug::${narinfo} create`);
@@ -341,7 +364,7 @@ const server = createServer(async (req, res) => {
 // queue is empty. Two entry points: a signal, and POST /shutdown from the
 // teardown step. process.exit() is deliberately not called: letting the event
 // loop empty flushes buffered stdout, and a second call forces the exit.
-async function shutdown(reason) {
+async function shutdown(reason: string): Promise<void> {
   if (shuttingDown) {
     console.log(`${reason} again: exiting now`);
     process.exit(1);
@@ -374,7 +397,11 @@ async function shutdown(reason) {
 //   await start(sockPath, cacheDir, { exec, io });
 // Resolves once the socket is listening. The process then stays busy until the
 // step is cancelled; SIGINT/SIGTERM and POST /shutdown drive shutdown().
-export async function start(sockPath, cacheDirArg, { exec: execArg, io: ioArg }) {
+export async function start(
+  sockPath: string,
+  cacheDirArg: string,
+  { exec: execArg, io: ioArg }: ExecIo,
+) {
   exec = execArg;
   io = ioArg;
   cacheDir = cacheDirArg;
@@ -382,8 +409,8 @@ export async function start(sockPath, cacheDirArg, { exec: execArg, io: ioArg })
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 
-  await new Promise((resolve, reject) => {
-    const onError = (err) => reject(err);
+  await new Promise<void>((resolve, reject) => {
+    const onError = (err: Error) => reject(err);
     server.once("error", onError);
     server.listen(sockPath, () => {
       server.removeListener("error", onError);

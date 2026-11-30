@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-function requireEnv(name) {
+function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
     throw new Error(`${name} env not set`);
@@ -10,4 +10,4 @@ function requireEnv(name) {
   return value;
 }
 
-module.exports = requireEnv;
+export default requireEnv;
