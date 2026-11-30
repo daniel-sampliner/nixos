@@ -1,0 +1,36 @@
+{
+  "name": "only_known_actors",
+  "target": "actions",
+  "source_type": "Repository",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [
+        "~ALL"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_actions_actors",
+      "parameters": {
+        "allowed_actors": [
+          {
+            "id": 5,
+            "type": "RepositoryRole"
+          },
+          {
+            "id": 58992876,
+            "type": "IntegrationInstallation"
+          },
+          {
+            "id": 49699333,
+            "type": "Bot"
+          }
+        ]
+      }
+    }
+  ],
+  "bypass_actors": []
+}

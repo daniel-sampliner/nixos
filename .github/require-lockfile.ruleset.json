@@ -1,0 +1,20 @@
+{
+  "name": "require workflow lockfile",
+  "target": "actions",
+  "source_type": "Repository",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [
+        "~ALL"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "require_lockfile"
+    }
+  ],
+  "bypass_actors": []
+}
