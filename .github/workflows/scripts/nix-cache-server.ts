@@ -25,7 +25,7 @@ const MAX_BATCH = BATCH_SIZE * 8;
 const SAVE_CONCURRENCY = 4;
 
 let idleTimer: NodeJS.Timeout | null = null;
-let inFlight: Promise<void> | null = null; // the running flush's promise, or null
+let inFlight: Promise<void> | null = null;
 let shuttingDown = false;
 const batch = new Set<string>();
 
@@ -58,7 +58,7 @@ async function fileExists(path: string): Promise<boolean> {
   }
 }
 
-// Runs fn over items with at most `limit` in flight. fn must handle its own
+// fn must handle its own errors: Promise.all would reject on the first failure
 // errors: Promise.all would reject on the first failure while the other saves
 // keep running, and that failure would surface as an unhandled rejection.
 async function pool<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -96,7 +96,6 @@ function sriToHex(sri: string): string {
 }
 
 // A store path is `<hash>-<name>`; the first 32 chars are its own hash.
-// Returns null when the path is not a store path.
 function storePathHash(path: string): string | null {
   return basename(path).match(/^[0-9a-z]{32}/)?.[0] ?? null;
 }
@@ -262,8 +261,7 @@ function requestFlush(): void {
 // the same batch and the same tmp directories. Shutdown relies on join
 // semantics to await a flush it did not start. Joining does not cover
 // items queued after the running flush took its batch; the .finally
-// below re-arms the flush for those. Returns a resolved promise when
-// the batch is empty.
+// below re-arms the flush for those.
 function flush(): Promise<void> {
   if (inFlight) return inFlight;
   if (batch.size === 0) return Promise.resolve();

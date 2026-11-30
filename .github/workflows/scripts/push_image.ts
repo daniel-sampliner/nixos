@@ -17,7 +17,7 @@ async function getIDTokenWithRetry(core: Core, audience: string, attempts = 5): 
     } catch (err) {
       if (i >= attempts || !/50[23]|timeout|connect/i.test(String(err))) throw err;
       const base = Math.min(30000, 2000 * 2 ** i);
-      const delay = base * (0.5 + Math.random()); // 50-150% of base: decorrelate parallel jobs
+      const delay = base * (0.5 + Math.random()); // decorrelate retries across parallel jobs
       core.warning(
         `getIDToken attempt ${i} failed: ${String(err).trim()}; retrying in ${Math.round(delay / 1000)}s`,
       );
