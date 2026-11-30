@@ -29,6 +29,7 @@ const query = `mutation (
   ) {
     commit {
       url
+      oid
     }
   }
 }`;

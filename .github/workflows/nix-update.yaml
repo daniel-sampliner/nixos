@@ -27,6 +27,7 @@ jobs:
 
     outputs:
       changed: ${{ steps.update.outputs.changed }}
+      commit: ${{ steps.commit.outputs.commit }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -62,6 +63,7 @@ jobs:
           echo "changed=true" | tee -a "${GITHUB_OUTPUT:?}"
 
       - name: commit
+        id: commit
         if: ${{ steps.update.outputs.changed == 'true' }}
         uses: actions/github-script@v9.0.0
         with:
@@ -69,13 +71,17 @@ jobs:
             const script = require(`${process.env.GITHUB_WORKSPACE}/.github/workflows/commit.js`);
             const ret = await script("chore(nix): update inputs", { exec, github });
             core.notice(`created commit: ${ret.createCommitOnBranch.commit.url}`);
+            core.setOutput("commit", ret.createCommitOnBranch.commit.oid);
 
   raise-pr:
     runs-on: ubuntu-slim
     needs:
       - flake-update
 
-    if: ${{ needs.flake-update.outputs.changed == 'true' && contains(fromJSON('["main"]'), github.ref_name) }}
+    if: >-
+      ${{ needs.flake-update.outputs.changed == 'true'
+          && needs.flake-update.outputs.commit != ''
+          && contains(fromJSON('["main"]'), github.ref_name) }}
 
     env:
       USER: runner
@@ -92,7 +98,7 @@ jobs:
 
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ env.BRANCH }}
+          ref: ${{ needs.flake-update.outputs.commit }}
           fetch-depth: 30
           filter: "blob:none"
           token: ${{ steps.app-token.outputs.token }}
@@ -100,7 +106,7 @@ jobs:
       - name: create branch
         run: |
           BRANCH=${BRANCH%/*}/pr
-          git branch -M "${BRANCH:?}"
+          git switch -C "${BRANCH:?}"
           git push --force --set-upstream origin "$BRANCH:$BRANCH"
           tee -a "${GITHUB_ENV:?}" <<<"BRANCH=$BRANCH"
 
