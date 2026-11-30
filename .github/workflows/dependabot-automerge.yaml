@@ -62,6 +62,7 @@ jobs:
         if: >-
           contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.metadata.outputs.update-type)
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GH_APPROVAL_PAT }}
           PR: ${{ github.event.pull_request.number }}
         run: gh pr review "${PR}" --approve
