@@ -1,0 +1,11 @@
+{
+  "name": "workflow-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  }
+}

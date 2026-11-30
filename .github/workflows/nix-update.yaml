@@ -68,7 +68,7 @@ jobs:
         uses: actions/github-script@v9.0.0
         with:
           script: |
-            const { default: script } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/commit.js`);
+            const { default: script } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/commit.js`);
             const ret = await script("chore(nix): update inputs", { exec, github });
             core.notice(`created commit: ${ret.createCommitOnBranch.commit.url}`);
             core.setOutput("commit", ret.createCommitOnBranch.commit.oid);
