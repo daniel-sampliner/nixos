@@ -58,7 +58,6 @@ jobs:
           key: nix-ctr-v3-${{ matrix.ctr }}-${{ hashFiles('flake.lock') }}
           restore-keys: |
             nix-ctr-v3-${{ matrix.ctr }}-
-            nix-ctr-v3-
 
       - uses: actions/cache/restore@v6.1.0
         with:
@@ -96,7 +95,10 @@ jobs:
         env:
           CTR: ${{ matrix.ctr }}
         run: |
-          nix -L build ".#containers.entries.${CTR:?}"
+          nix -L build --print-out-paths \
+            ".#containers.entries.${CTR:?}" \
+            ".#containers.entries.${CTR:?}.copyTo" \
+            > >(tee "${RUNNER_TEMP:?}/built_paths.txt")
 
       - name: log into ghcr.io registry
         env:
@@ -125,3 +127,13 @@ jobs:
       - name: stop nix cache server
         if: ${{ always() }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
+
+      - name: wait for nix cache server
+        wait: nix-cache-server
+
+      - name: prune nix store cache
+        if: ${{ always() }}
+        run: |-
+          bash "${GITHUB_WORKSPACE:?}/.github/workflows/prune-nix-cache.sh" \
+            "${CACHE_DIR:?}" \
+            <"${RUNNER_TEMP:?}/built_paths.txt"

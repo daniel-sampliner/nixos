@@ -29,9 +29,6 @@ jobs:
           path: |
             ~/.cache/nix
           key: nix-cache-flake-eval-v1-${{ hashFiles('flake.lock') }}
-          restore-keys: |
-            nix-cache-flake-eval-v1-
-            nix-cache-flake-eval-
 
       - uses: actions/cache@v6.1.0
         with:
@@ -70,7 +67,8 @@ jobs:
         run: |
           mapfile -t out_paths < <(
             nix eval --json .#lib.public_inputs \
-              | jq -er 'to_entries[].value'
+              | jq -er 'to_entries[].value' \
+              | tee "${RUNNER_TEMP:?}/cached_paths.txt"
           )
 
           OUT_PATHS="${out_paths[@]:?}" bash "${GH_CACHE_POST_BUILD_HOOK_DIR:?}/post-build-hook.sh"
@@ -79,3 +77,12 @@ jobs:
         if: ${{ always() }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
 
+      - name: wait for nix cache server
+        wait: nix-cache-server
+
+      - name: prune nix inputs cache
+        if: ${{ always() }}
+        run: |-
+          bash "${GITHUB_WORKSPACE:?}/.github/workflows/prune-nix-cache.sh" \
+            "${INPUTS_CACHE_DIR:?}" \
+            <"${RUNNER_TEMP:?}/cached_paths.txt"

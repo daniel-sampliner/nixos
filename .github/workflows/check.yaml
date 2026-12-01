@@ -76,3 +76,23 @@ jobs:
       - name: stop nix cache server
         if: ${{ always() }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
+
+      - name: wait for nix cache server
+        wait: nix-cache-server
+
+      - name: prune nix store cache
+        if: ${{ always() }}
+        run: |-
+          set -o pipefail
+
+          arch=$(nix eval --impure --raw --expr 'builtins.currentSystem')
+          comm -12 \
+            <(nix eval --raw ".#checks.${arch:?}" \
+              --apply 'let inherit (builtins) attrValues concatStringsSep map;
+                in cs: concatStringsSep "\n" (map (drv: drv.outPath) (attrValues cs))' \
+              | nix derivation show --recursive --stdin \
+              | jq -er '.derivations | to_entries[].value.outputs | to_entries[].value.path | select(.)' \
+              | sort -u) \
+            <(ls -1 /nix/store) \
+            | sed 's:^:/nix/store/:' \
+            | bash "${GITHUB_WORKSPACE:?}/.github/workflows/prune-nix-cache.sh" "${CACHE_DIR:?}"

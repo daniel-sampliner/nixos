@@ -51,7 +51,6 @@ jobs:
           key: nix-home-v3-${{ matrix.home }}-${{ hashFiles('flake.lock') }}
           restore-keys: |
             nix-home-v3-${{ matrix.home }}-
-            nix-home-v3-
 
       - uses: actions/cache/restore@v6.1.0
         with:
@@ -89,8 +88,20 @@ jobs:
         env:
           _HOME: ${{ matrix.home }}
         run: |-
-          nix -L build ".#homeConfigurations.\"${_HOME:?}\".activationPackage"
+          nix -L build --print-out-paths \
+            ".#homeConfigurations.\"${_HOME:?}\".activationPackage" \
+            > >(tee "${RUNNER_TEMP:?}/built_paths.txt")
 
       - name: stop nix cache server
         if: ${{ always() }}
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
+
+      - name: wait for nix cache server
+        wait: nix-cache-server
+
+      - name: prune nix store cache
+        if: ${{ always() }}
+        run: |-
+          bash "${GITHUB_WORKSPACE:?}/.github/workflows/prune-nix-cache.sh" \
+            "${CACHE_DIR:?}" \
+            <"${RUNNER_TEMP:?}/built_paths.txt"
