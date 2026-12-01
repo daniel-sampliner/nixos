@@ -55,13 +55,7 @@ export default async (
   console.log("");
   const repository = repository_eval.stdout.trim();
 
-  const skopeo_args: string[] = [
-    "--dest-compress-format",
-    "zstd:chunked",
-    "--dest-precompute-digests",
-    "--retry-times",
-    "5",
-  ];
+  const skopeo_args: string[] = ["--dest-compress-format", "zstd:chunked", "--retry-times", "5"];
   const tags: string[] = [requireEnv("GITHUB_SHA"), github_ref_name_slug];
 
   const sigstore_params_path = `${requireEnv("RUNNER_TEMP")}/sigstore-params.yaml`;
