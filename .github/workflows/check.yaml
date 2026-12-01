@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sampliner <samplinerD@gmail.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: check
+
+permissions: {}
+
+on:
+  pull_request:
+
+  workflow_dispatch:
+
+jobs:
+  nix-flake-check:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: cachix/cachix-action@v17
+        with:
+          name: ${{ github.repository_owner }}
+
+      - name: check
+        run: |
+          nix -L --option keep-going true flake check
