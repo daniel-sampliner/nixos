@@ -9,6 +9,12 @@ permissions: {}
 on:
   pull_request:
 
+  push:
+    branches:
+      - "**"
+      - "!nix-update/**"
+      - "!dependabot/**"
+
   workflow_dispatch:
 
 jobs:
@@ -29,9 +35,10 @@ jobs:
         with:
           path: |
             ${{ env.CACHE_DIR }}
-          key: nix-flake-check-v1-${{ hashFiles('flake.lock') }}
+            ~/.cache/nix
+          key: nix-flake-check-v2-${{ hashFiles('flake.lock') }}
           restore-keys: |
-            nix-flake-check-v1-
+            nix-flake-check-v2-
 
       - name: ensure nix store cache is runner-writable
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"

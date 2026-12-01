@@ -54,10 +54,11 @@ jobs:
         with:
           path: |
             ${{ env.CACHE_DIR }}
-          key: nix-ctr-v1-${{ matrix.ctr }}-${{ hashFiles('flake.lock') }}
+            ~/.cache/nix
+          key: nix-ctr-v2-${{ matrix.ctr }}-${{ hashFiles('flake.lock') }}
           restore-keys: |
-            nix-ctr-v1-${{ matrix.ctr }}-
-            nix-ctr-v1-
+            nix-ctr-v2-${{ matrix.ctr }}-
+            nix-ctr-v2-
 
       - name: ensure nix store cache is runner-writable
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"
