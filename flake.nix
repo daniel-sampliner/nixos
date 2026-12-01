@@ -32,6 +32,7 @@
     inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
+        ./checks
         ./containers.nix
         ./devShell.nix
         ./github.nix
