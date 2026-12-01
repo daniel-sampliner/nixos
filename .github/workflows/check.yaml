@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sampliner <samplinerD@gmail.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: check
+
+permissions: {}
+
+on:
+  pull_request:
+
+  workflow_dispatch:
+
+jobs:
+  nix-flake-check:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: set nix store cache env
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
+
+      - uses: actions/cache@v6.1.0
+        id: cache
+        with:
+          path: |
+            ${{ env.CACHE_DIR }}
+          key: nix-flake-check-v1-${{ hashFiles('flake.lock') }}
+          restore-keys: |
+            nix-flake-check-v1-
+
+      - name: ensure nix store cache is runner-writable
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"
+
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: cachix/cachix-action@v17
+        with:
+          name: ${{ github.repository_owner }}
+
+      - name: run nix cache server
+        uses: actions/github-script@v9.0.0
+        id: nix-cache-server
+        background: true
+        with:
+          script: |
+            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/nix-cache-server.ts`);
+            await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.CACHE_DIR, { exec, io });
+
+      - name: use nix cache server
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/use-nix-cache-server.sh"
+
+      - name: check
+        run: |
+          nix -L --option keep-going true flake check
+
+      - name: stop nix cache server
+        if: ${{ always() }}
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
