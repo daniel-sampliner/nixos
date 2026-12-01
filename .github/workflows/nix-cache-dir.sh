@@ -6,5 +6,11 @@
 
 set -eu
 
-mkdir -p "${CACHE_DIR:?}/nar"
-sudo chown -Rc "${USER:?}" "${CACHE_DIR:?}"
+if [ "$#" -eq 0 ]; then
+	set -- "${CACHE_DIR:?}"
+fi
+
+for dir in "$@"; do
+	mkdir -p "$dir/nar"
+done
+sudo chown -Rc "${USER:?}" "$@"

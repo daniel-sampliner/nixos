@@ -31,10 +31,37 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7.0.1
+
+      - name: set nix store cache env
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
+
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.cache/nix
+          key: nix-cache-flake-eval
+          restore-keys: |
+            nix-cache-flake-eval-
+
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ env.INPUTS_CACHE_DIR }}
+          key: nix-flake-inputs
+          restore-keys: |
+            nix-flake-inputs-${{ hashFiles('flake.lock') }}-
+            nix-flake-inputs-
+
+      - name: ensure nix store cache is runner-writable
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh" "$INPUTS_CACHE_DIR"
+
       - uses: cachix/install-nix-action@v32.1.0
       - uses: cachix/cachix-action@v17
         with:
           name: ${{ github.repository_owner }}
+
+      - name: use nix cache server
+        env:
+          CACHIX_PUSH: false
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/use-nix-cache-server.sh"
 
       - name: create and push branch
         run: |

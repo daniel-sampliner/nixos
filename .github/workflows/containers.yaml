@@ -55,13 +55,21 @@ jobs:
           path: |
             ${{ env.CACHE_DIR }}
             ~/.cache/nix
-          key: nix-ctr-v2-${{ matrix.ctr }}-${{ hashFiles('flake.lock') }}
+          key: nix-ctr-v3-${{ matrix.ctr }}-${{ hashFiles('flake.lock') }}
           restore-keys: |
-            nix-ctr-v2-${{ matrix.ctr }}-
-            nix-ctr-v2-
+            nix-ctr-v3-${{ matrix.ctr }}-
+            nix-ctr-v3-
+
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ env.INPUTS_CACHE_DIR }}
+          key: nix-flake-inputs
+          restore-keys: |
+            nix-flake-inputs-${{ hashFiles('flake.lock') }}-
+            nix-flake-inputs-
 
       - name: ensure nix store cache is runner-writable
-        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh"
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh" "$CACHE_DIR" "$INPUTS_CACHE_DIR"
 
       - uses: cachix/install-nix-action@v32.1.0
 

@@ -23,7 +23,7 @@ chmod a+x "$post_build_hook"
 nix_conf=$GH_CACHE_POST_BUILD_HOOK_DIR/nix.conf
 {
 	echo "post-build-hook = $post_build_hook"
-	echo "extra-substituters = ${CACHE_URL:?}"
+	echo "extra-substituters = ${CACHE_URL:?} ${INPUTS_CACHE_URL:?}"
 } | tee -a "$nix_conf"
 
 user_conf=${NIX_USER_CONF_FILES:-${XDG_CONFIG_HOME:-$HOME/.config}/nix/nix.conf}

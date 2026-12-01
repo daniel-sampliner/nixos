@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sampliner <samplinerD@gmail.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: cache-flake
+
+on:
+  push:
+    branches:
+      - "**"
+      - "!dependabot/**"
+
+permissions: {}
+
+jobs:
+  cache-flake:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: set nix store cache env
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cache/nix
+          key: nix-cache-flake-eval-v1-${{ hashFiles('flake.lock') }}
+          restore-keys: |
+            nix-cache-flake-eval-v1-
+            nix-cache-flake-eval-
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ env.INPUTS_CACHE_DIR }}
+          key: nix-flake-inputs-${{ hashFiles('flake.lock') }}-v3
+          restore-keys: |
+            nix-flake-inputs-${{ hashFiles('flake.lock') }}-
+            nix-flake-inputs-
+
+      - name: ensure nix store cache is runner-writable
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh" "$CACHE_DIR" "$INPUTS_CACHE_DIR"
+
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: cachix/cachix-action@v17
+        with:
+          name: ${{ github.repository_owner }}
+          signingKey: ${{ github.ref_name == 'main' && secrets.CACHIX_SIGNING_KEY || '' }}
+
+      - name: run nix cache server
+        uses: actions/github-script@v9.0.0
+        id: nix-cache-server
+        background: true
+        with:
+          script: |
+            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/nix-cache-server.ts`);
+            await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.INPUTS_CACHE_DIR, { exec, io });
+
+      - name: use nix cache server
+        env:
+          CACHIX_PUSH: ${{ github.ref_name == 'main' && 'true' || 'false' }}
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/use-nix-cache-server.sh"
+
+      - name: cache flake
+        run: |
+          mapfile -t out_paths < <(
+            nix eval --json .#lib.public_inputs \
+              | jq -er 'to_entries[].value'
+          )
+
+          OUT_PATHS="${out_paths[@]:?}" bash -x "${GH_CACHE_POST_BUILD_HOOK_DIR:?}/post-build-hook.sh"
+
+      - name: stop nix cache server
+        if: ${{ always() }}
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
+

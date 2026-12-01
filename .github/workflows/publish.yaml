@@ -19,28 +19,6 @@ concurrency:
 permissions: {}
 
 jobs:
-  cache-flake:
-    runs-on: ubuntu-slim
-    permissions:
-      contents: read
-
-    env:
-      USER: runner
-
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: cachix/cachix-action@v17
-        with:
-          name: ${{ github.repository_owner }}
-          signingKey: ${{ secrets.CACHIX_SIGNING_KEY }}
-
-      - name: cache flake
-        run: |
-          nix eval --json .#lib.public_inputs \
-            | jq -er 'to_entries[].value' \
-            | cachix push "${GITHUB_REPOSITORY_OWNER:?}"
-
   gen-matrix:
     uses: ./.github/workflows/gen-matrix.yaml
     permissions:
