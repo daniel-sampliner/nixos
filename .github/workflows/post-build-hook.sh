@@ -16,7 +16,11 @@ if [[ -S $socket ]]; then
 	curl \
 		--max-time 5 \
 		--parallel \
+		--request PUT \
+		--show-error \
+		--silent \
 		--unix-socket "$socket" \
+		--write-out '%{http_code}\t%{method}\t%{url.path}\n' \
 		"${out_paths[@]}" || echo "post-build-hook: local cache push failed" >&2
 else
 	echo "post-build-hook: local cache socket missing; skipped" >&2

@@ -73,7 +73,7 @@ jobs:
               | jq -er 'to_entries[].value'
           )
 
-          OUT_PATHS="${out_paths[@]:?}" bash -x "${GH_CACHE_POST_BUILD_HOOK_DIR:?}/post-build-hook.sh"
+          OUT_PATHS="${out_paths[@]:?}" bash "${GH_CACHE_POST_BUILD_HOOK_DIR:?}/post-build-hook.sh"
 
       - name: stop nix cache server
         if: ${{ always() }}
