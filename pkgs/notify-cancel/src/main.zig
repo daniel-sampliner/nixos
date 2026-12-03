@@ -10,14 +10,14 @@ const scoped = @import("logger").logger;
 const sd_bus = @import("sd_bus");
 
 pub const std_options: std.Options = .{
-    .log_level = if (config.log_level) |ll| @enumFromInt(ll) else std.log.default_level,
+    .log_level = if (config.log_level) |ll| @fromBackingInt(@intCast(ll)) else std.log.default_level,
     .logFn = switch (builtin.is_test) {
         true => std.log.defaultLog,
         false => switch (builtin.mode) {
-            .Debug => std.log.defaultLog,
-            .ReleaseFast => syslogFn,
-            .ReleaseSafe => syslogFn,
-            .ReleaseSmall => syslogFn,
+            .debug => std.log.defaultLog,
+            .fast => syslogFn,
+            .safe => syslogFn,
+            .small => syslogFn,
         },
     },
 };
@@ -60,7 +60,7 @@ pub fn syslogFnFileTerminal(
 }
 
 test {
-    std.testing.log_level = if (config.log_level) |ll| @enumFromInt(ll) else .warn;
+    std.testing.log_level = if (config.log_level) |ll| @fromBackingInt(@intCast(ll)) else .warn;
     std.testing.refAllDecls(@This());
 }
 
@@ -284,7 +284,7 @@ fn handleCall(
     );
 
     try cookies.put(cookie, {});
-    if (builtin.mode == .Debug) {
+    if (builtin.mode == .debug) {
         var iter = cookies.keyIterator();
         while (iter.next()) |k| {
             logger.debug("cookie: {d}", .{k.*});
@@ -299,7 +299,7 @@ fn handleReturn(
 ) !void {
     const logger = scoped(.handleReturn);
     const reply_cookie = try message.getReplyCookie();
-    if (builtin.mode == .Debug) {
+    if (builtin.mode == .debug) {
         var iter = cookies.keyIterator();
         while (iter.next()) |k| {
             logger.debug("cookie: {d}", .{k.*});

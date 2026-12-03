@@ -9,7 +9,7 @@
   pnpmConfigHook,
   self,
   stdenvNoCC,
-  typescript-go,
+  typescript,
 }:
 stdenvNoCC.mkDerivation (final: {
   pname = "gha-scripts-check";
@@ -20,7 +20,7 @@ stdenvNoCC.mkDerivation (final: {
     nodejs-slim
     pnpm
     pnpmConfigHook
-    typescript-go
+    typescript
   ];
 
   prePnpmInstall = ''
@@ -30,7 +30,7 @@ stdenvNoCC.mkDerivation (final: {
   pnpmDeps = fetchPnpmDeps {
     inherit (final) pname src;
     fetcherVersion = 5;
-    hash = "sha256-ATnXyAGsoyq6IprqcxmBjqkviOnTDhzwv9pGNU1Sx0w=";
+    hash = "sha256-nCW3utoQ+0MGeTzUW0cKoCU5zE4Rsj8FmhykEEhNras=";
   };
 
   buildPhase = ''

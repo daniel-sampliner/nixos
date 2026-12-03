@@ -66,7 +66,7 @@ pub fn build(b: *std.Build) void {
     options.addOption(
         ?@typeInfo(std.log.Level).@"enum".tag_type,
         "log_level",
-        if (log_level) |ll| @intFromEnum(ll) else null,
+        if (log_level) |ll| @backingInt(ll) else null,
     );
 
     const options_mod = options.createModule();
@@ -83,9 +83,7 @@ pub fn build(b: *std.Build) void {
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.step.dependOn(b.getInstallStep());
-    if (b.args) |args| {
-        run_cmd.addArgs(args);
-    }
+    run_cmd.addPassthruArgs();
 
     const run_step = b.step("run", "Run the app");
     run_step.dependOn(&run_cmd.step);
@@ -116,7 +114,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_exe_unit_tests.step);
 
     if (debugger) |tool| {
-        if (b.findProgram(&.{@tagName(tool)}, &.{})) |bin| {
+        if (b.findProgram(.{ .names = &.{@tagName(tool)} })) |bin| {
             const args: []const []const u8 = switch (tool) {
                 .gdb => &.{
                     bin,
@@ -141,15 +139,15 @@ pub fn build(b: *std.Build) void {
                 run_sd_bus_unit_tests.argv.insert(b.allocator, i, .{ .bytes = b.dupe(arg) }) catch @panic("OOM");
                 run_exe_unit_tests.argv.insert(b.allocator, i, .{ .bytes = b.dupe(arg) }) catch @panic("OOM");
             }
-        } else |err| {
-            const fail = b.addFail(b.fmt("{s}: {}", .{ @tagName(tool), err }));
+        } else {
+            const fail = b.addFail(b.fmt("could not find {s}", .{@tagName(tool)}));
             run_sd_bus_unit_tests.step.dependOn(&fail.step);
             run_exe_unit_tests.step.dependOn(&fail.step);
         }
     }
 
     const run_zig_fmt = b.addFmt(.{
-        .paths = &.{b.build_root.path.?},
+        .paths = &.{.{ .relative = .{ .base = .build_root } }},
     });
     b.getInstallStep().dependOn(&run_zig_fmt.step);
     run_step.dependOn(&run_zig_fmt.step);
@@ -160,7 +158,7 @@ pub fn build(b: *std.Build) void {
 }
 
 fn patchStdLib(b: *std.Build) std.Build.LazyPath {
-    const src: std.Build.LazyPath = .{ .cwd_relative = b.fmt("{f}", .{b.graph.zig_lib_directory}) };
+    const src = std.Build.LazyPath.zig_lib;
 
     const patch_wf = b.addWriteFiles();
     _ = patch_wf.addCopyDirectory(b.path("patch_stdlib/patches"), "", .{ .include_extensions = &.{".patch"} });
@@ -168,7 +166,7 @@ fn patchStdLib(b: *std.Build) std.Build.LazyPath {
     const run = b.addSystemCommand(&.{"bash"});
     run.addFileArg(b.path("patch_stdlib/run.sh"));
 
-    if (b.verbose) run.addArg("-v");
+    if (b.graph.verbose) run.addArg("-v");
 
     run.addArg("-s");
     run.addDirectoryArg(src);

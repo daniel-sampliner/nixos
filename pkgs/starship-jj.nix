@@ -5,7 +5,9 @@
 {
   fetchFromGitLab,
   lib,
+  libgit2,
   nix-update-script,
+  pkg-config,
   rustPackages,
   versionCheckHook,
 }:
@@ -25,6 +27,9 @@ rustPackages.rustPlatform.buildRustPackage (final: {
   };
 
   cargoHash = "sha256-NNeovW27YSK/fO2DjAsJqBvebd43usCw7ni47cgTth8=";
+
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ libgit2 ];
 
   doInstallCheck = true;
   nativeInstallCheckInputs = [ versionCheckHook ];

@@ -24,7 +24,7 @@
             nix-update
             pnpm
             reuse
-            typescript-go
+            typescript
             ;
         };
       };

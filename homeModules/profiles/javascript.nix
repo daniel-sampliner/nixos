@@ -9,7 +9,7 @@
       deno
       oxfmt
       oxlint
-      typescript-go
+      typescript
       ;
   };
 
@@ -19,6 +19,6 @@
     vim.lsp.enable("denols")
     vim.lsp.enable("oxfmt")
     vim.lsp.enable("oxlint")
-    vim.lsp.enable("tsgo")
+    vim.lsp.enable("tsc")
   '';
 }

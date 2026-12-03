@@ -1,7 +1,7 @@
-From 8e8c03a327e286e6b1ea2a0ceb196d6a1e95bed9 Mon Sep 17 00:00:00 2001
-From: Daniel Sampliner <samplinerD@gmail.com>
-Date: Thu, 4 Jun 2026 11:05:17 -0400
-Subject: [PATCH 3/4] std.Io.net.UnixAddress: SOCK_DGRAM support
+From 6d8827be5fc00f937ee366f46ad97970d12f7cb1 Mon Sep 17 00:00:00 2001
+From: zigbuild <>
+Date: Thu, 3 Dec 2026 09:34:12 -0500
+Subject: [PATCH 2/2] std.Io.net.UnixAddress: SOCK_DGRAM support
 
 ---
  lib/std/Io.zig          | 14 +++++++++++--
@@ -10,10 +10,10 @@ Subject: [PATCH 3/4] std.Io.net.UnixAddress: SOCK_DGRAM support
  3 files changed, 87 insertions(+), 6 deletions(-)
 
 diff --git a/lib/std/Io.zig b/lib/std/Io.zig
-index ba20eccc4e..3430989ffe 100644
+index 8993f04f..87c2b0d4 100644
 --- a/lib/std/Io.zig
 +++ b/lib/std/Io.zig
-@@ -239,8 +239,9 @@ pub const VTable = struct {
+@@ -232,8 +232,9 @@ pub const VTable = struct {
      netAccept: *const fn (?*anyopaque, server: net.Socket.Handle, options: net.Server.AcceptOptions) net.Server.AcceptError!net.Socket,
      netBindIp: *const fn (?*anyopaque, address: *const net.IpAddress, options: net.IpAddress.BindOptions) net.IpAddress.BindError!net.Socket,
      netConnectIp: *const fn (?*anyopaque, address: *const net.IpAddress, options: net.IpAddress.ConnectOptions) net.IpAddress.ConnectError!net.Socket,
@@ -22,9 +22,9 @@ index ba20eccc4e..3430989ffe 100644
 -    netConnectUnix: *const fn (?*anyopaque, *const net.UnixAddress) net.UnixAddress.ConnectError!net.Socket.Handle,
 +    netConnectUnix: *const fn (?*anyopaque, *const net.UnixAddress, options: net.UnixAddress.ConnectOptions) net.UnixAddress.ConnectError!net.Socket.Handle,
      netSocketCreatePair: *const fn (?*anyopaque, net.Socket.CreatePairOptions) net.Socket.CreatePairError![2]net.Socket,
-     netSend: *const fn (?*anyopaque, net.Socket.Handle, []net.OutgoingMessage, net.SendFlags) struct { ?net.Socket.SendError, usize },
-     /// Returns 0 on end of stream.
-@@ -2622,6 +2623,7 @@ pub const failing: std.Io = .{
+     netWriteFile: *const fn (?*anyopaque, net.Socket.Handle, header: []const u8, *Io.File.Reader, Io.Limit) net.Stream.Writer.WriteFileError!usize,
+     netClose: *const fn (?*anyopaque, sockets: []const net.Socket) void,
+@@ -2828,6 +2829,7 @@ pub const failing: std.Io = .{
          .netAccept = failingNetAccept,
          .netBindIp = failingNetBindIp,
          .netConnectIp = failingNetConnectIp,
@@ -32,7 +32,7 @@ index ba20eccc4e..3430989ffe 100644
          .netListenUnix = failingNetListenUnix,
          .netConnectUnix = failingNetConnectUnix,
          .netSocketCreatePair = failingNetSocketCreatePair,
-@@ -3350,6 +3352,13 @@ pub fn failingNetConnectIp(userdata: ?*anyopaque, address: *const net.IpAddress,
+@@ -3555,6 +3557,13 @@ pub fn failingNetConnectIp(userdata: ?*anyopaque, address: *const net.IpAddress,
      return error.NetworkDown;
  }
  
@@ -46,7 +46,7 @@ index ba20eccc4e..3430989ffe 100644
  pub fn failingNetListenUnix(userdata: ?*anyopaque, address: *const net.UnixAddress, options: net.UnixAddress.ListenOptions) net.UnixAddress.ListenError!net.Socket.Handle {
      _ = userdata;
      _ = address;
-@@ -3357,9 +3366,10 @@ pub fn failingNetListenUnix(userdata: ?*anyopaque, address: *const net.UnixAddre
+@@ -3562,9 +3571,10 @@ pub fn failingNetListenUnix(userdata: ?*anyopaque, address: *const net.UnixAddre
      return error.NetworkDown;
  }
  
@@ -59,10 +59,10 @@ index ba20eccc4e..3430989ffe 100644
  }
  
 diff --git a/lib/std/Io/Threaded.zig b/lib/std/Io/Threaded.zig
-index f004a56ca9..2dfe26d377 100644
+index 5df6c2f5..dc10e382 100644
 --- a/lib/std/Io/Threaded.zig
 +++ b/lib/std/Io/Threaded.zig
-@@ -1929,6 +1929,10 @@ pub fn io(t: *Threaded) Io {
+@@ -1977,6 +1977,10 @@ pub fn io(t: *Threaded) Io {
                  .windows => netBindIpWindows,
                  else => netBindIpPosix,
              },
@@ -73,7 +73,7 @@ index f004a56ca9..2dfe26d377 100644
              .netConnectIp = switch (native_os) {
                  .windows => netConnectIpWindows,
                  else => netConnectIpPosix,
-@@ -12126,11 +12130,12 @@ fn netConnectIpWindows(
+@@ -12565,11 +12569,12 @@ fn netConnectIpWindows(
  fn netConnectUnixPosix(
      userdata: ?*anyopaque,
      address: *const net.UnixAddress,
@@ -87,7 +87,7 @@ index f004a56ca9..2dfe26d377 100644
          error.ProtocolUnsupportedByAddressFamily => return error.AddressFamilyUnsupported,
          error.OptionUnsupported => return error.Unexpected,
          else => |e| return e,
-@@ -12145,6 +12150,7 @@ fn netConnectUnixPosix(
+@@ -12584,6 +12589,7 @@ fn netConnectUnixPosix(
  fn netConnectUnixWindows(
      userdata: ?*anyopaque,
      address: *const net.UnixAddress,
@@ -95,7 +95,7 @@ index f004a56ca9..2dfe26d377 100644
  ) net.UnixAddress.ConnectError!net.Socket.Handle {
      if (!net.has_unix_sockets) return error.AddressFamilyUnsupported;
      if (!have_networking) return error.NetworkDown;
-@@ -12157,7 +12163,7 @@ fn netConnectUnixWindows(
+@@ -12596,7 +12602,7 @@ fn netConnectUnixWindows(
          error.NameTooLong, error.BadPathName => return error.FileNotFound,
          else => |e| return e,
      } else undefined;
@@ -104,7 +104,7 @@ index f004a56ca9..2dfe26d377 100644
          error.ProtocolUnsupportedByAddressFamily => return error.AddressFamilyUnsupported,
          else => |e| return e,
      };
-@@ -12224,6 +12230,42 @@ fn netBindIpWindows(
+@@ -12663,6 +12669,42 @@ fn netBindIpWindows(
      return .{ .handle = socket_handle, .address = bound_address };
  }
  
@@ -148,10 +148,10 @@ index f004a56ca9..2dfe26d377 100644
      family: posix.sa_family_t,
      options: IpAddress.BindOptions,
 diff --git a/lib/std/Io/net.zig b/lib/std/Io/net.zig
-index ef99c8e441..f25edbfc07 100644
+index d063ad38..fc44e729 100644
 --- a/lib/std/Io/net.zig
 +++ b/lib/std/Io/net.zig
-@@ -888,6 +888,31 @@ pub const UnixAddress = struct {
+@@ -907,6 +907,31 @@ pub const UnixAddress = struct {
          };
      }
  
@@ -183,8 +183,8 @@ index ef99c8e441..f25edbfc07 100644
      pub const ConnectError = error{
          SystemResources,
          ProcessFdQuotaExceeded,
-@@ -905,10 +930,14 @@ pub const UnixAddress = struct {
-         NetworkDown,
+@@ -925,10 +950,14 @@ pub const UnixAddress = struct {
+         ConnectionRefused,
      } || Io.Cancelable || Io.UnexpectedError;
  
 -    pub fn connect(ua: *const UnixAddress, io: Io) ConnectError!Stream {

@@ -27,22 +27,23 @@ fn formatVerbose(e: Error, writer: *std.Io.Writer) std.Io.Writer.Error!void {
     try writer.writeAll(@typeName(Error));
     try writer.writeAll("{");
 
-    inline for (std.meta.fields(c.sd_bus_error), 0..) |f, i| {
+    const info = @typeInfo(c.sd_bus_error).@"struct";
+    inline for (info.field_names, info.field_types, 0..) |f_name, f_type, i| {
         if (i == 0) {
             try writer.writeAll(" .");
         } else {
             try writer.writeAll(", .");
         }
-        try writer.writeAll(f.name);
+        try writer.writeAll(f_name);
         try writer.writeAll(" = ");
         try writer.printValue(
-            switch (f.type) {
+            switch (f_type) {
                 ?[*:0]const u8 => "?s",
                 c_int => "d",
                 else => unreachable,
             },
             .{},
-            @field(e.sd_bus_error, f.name),
+            @field(e.sd_bus_error, f_name),
             std.options.fmt_max_depth - 1,
         );
     }

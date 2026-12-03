@@ -1,17 +1,17 @@
-From 38342db8950a7ff5c54b0ae9dd94c411e8cb26f6 Mon Sep 17 00:00:00 2001
-From: Daniel Sampliner <samplinerD@gmail.com>
-Date: Thu, 4 Jun 2026 11:05:17 -0400
-Subject: [PATCH 2/4] std.Io.net.Hostname: match search_buffer len to line_buf
+From bcee839a932a5bbe40d879b6414fd69ca27dafad Mon Sep 17 00:00:00 2001
+From: zigbuild <>
+Date: Thu, 3 Dec 2026 09:34:12 -0500
+Subject: [PATCH 1/2] std.Io.net.Hostname: match search_buffer len to line_buf
 
 ---
  lib/std/Io/net/HostName.zig | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/lib/std/Io/net/HostName.zig b/lib/std/Io/net/HostName.zig
-index 6def1e2095..4560af1da5 100644
+index 81f23994..3e848e43 100644
 --- a/lib/std/Io/net/HostName.zig
 +++ b/lib/std/Io/net/HostName.zig
-@@ -383,7 +383,7 @@ pub const ResolvConf = struct {
+@@ -410,7 +410,7 @@ pub const ResolvConf = struct {
      timeout_seconds: u32,
      nameservers_buffer: [max_nameservers]IpAddress,
      nameservers_len: usize,

@@ -17,7 +17,7 @@ let
   caddy-w-plugins =
     (caddy.withPlugins {
       plugins = [ "github.com/tailscale/caddy-tailscale@latest" ];
-      hash = "sha256-I9A+/rwj97qu2yAP3rm+4+QBJjOKzngMM14nWZ3r6Q4=";
+      hash = "sha256-rEHeikLdkqExyUj2yB/RNyU4nknsAaBWjtRDVQYqWjw=";
     }).overrideAttrs
       (
         _: prev: {
