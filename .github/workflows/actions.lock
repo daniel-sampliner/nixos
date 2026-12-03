@@ -38,6 +38,7 @@ workflows:
         - 'cachix/cachix-action@v17'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/nix-update.yaml':
+        - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
         - 'actions/github-script@v9.0.0'
