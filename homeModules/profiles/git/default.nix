@@ -2,12 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 {
   home.packages = builtins.attrValues {
     inherit (pkgs)
@@ -15,7 +10,14 @@
       ;
   };
 
-  programs.difftastic.enable = true;
+  programs.difftastic = {
+    enable = true;
+
+    git = {
+      enable = true;
+      mode = "difftool";
+    };
+  };
 
   programs.git = {
     enable = true;
@@ -36,12 +38,7 @@
         algorithm = "histogram";
         colorMoved = "default";
         colorMovedWS = "allow-indentation-change";
-        tool = "difftastic";
       };
-
-      difftool.difftastic.cmd = "${lib.getExe config.programs.difftastic.package} ${
-        lib.cli.toCommandLineShellGNU { } config.programs.difftastic.options
-      } $LOCAL $REMOTE";
 
       fetch.prune = true;
       fetch.fsckObjects = true;
