@@ -20,13 +20,14 @@ in
 
     {
       format =
-        "[#](bright-black) $username$hostname$localip$shlvl$singularity$directory$kubernetes$vcsh$fossil_branch$fossil_metrics\${custom.jj}$git_branch$git_commit$git_state$git_metrics$git_status$hg_branch$pijul_channel$docker_context$package$c$cmake$cobol$daml$dart$deno$dotnet$elixir$elm$erlang$fennel$gleam$golang$guix_shell$haskell$haxe$helm$java$julia$kotlin$gradle$lua$nim$nodejs$ocaml$opa$perl$php$pulumi$purescript$python$quarto$raku$rlang$red$ruby$rust$scala$solidity$swift$terraform$typst$vlang$vagrant$zig$buf$nix_shell$conda$meson$spack$memory_usage$aws$gcloud$openstack$azure$nats$direnv$env_var$mise$crystal$custom$sudo$cmd_duration"
-        + "$line_break$jobs$battery$time$status$os$container$netns([: $shell;](white bold))$character";
+        "[#](bright-black) $username$hostname$localip$shlvl$directory$singularity$kubernetes$nats$vcsh$fossil_branch$fossil_metrics$jj_bookmark$jj_change$jj_metrics$jj_status$git_branch$git_commit$git_state$git_metrics$git_status$hg_branch$hg_state$pijul_channel\$docker_context$package$bun$c$cmake$cobol$cpp$daml$dart$deno$dotnet$elixir$elm$erlang$fennel$fortran$gleam$golang$gradle$haskell$haxe$helm$java$julia$kotlin$lua$maven$mojo$nim$nodejs$ocaml$odin$opa$perl$php$pulumi$purescript$python$quarto$raku$rlang$red$ruby$rust$scala$solidity$swift$terraform$typst$vlang$vagrant$xmake$zig$buf$guix_shell$nix_shell$conda$pixi$meson$spack$memory_usage$aws$gcloud$openstack$azure$direnv$env_var$mise$crystal$custom$sudo$cmd_duration"
+        + "$line_break$jobs$battery$time$status$container$netns$os([: $shell;](white bold))$character";
 
       cmd_duration.format = "[󱦟 $duration]($style)";
       continuation_prompt = "\${custom.continuation}";
       custom.continuation.format = "([$output;]($style) )";
       hostname.format = "[$hostname]($style) ";
+      jj_bookmark.format = "[$symbol](bold blue)[$bookmark(@$remote)$diverged( \\(+$overflow_count others\\))]($style) ";
       kubernetes.format = "[$symbol$context(\\($namespace\\))]($style) ";
       nix_shell.format = "([$symbol$state(\\($name)\\)]($style) )";
       nix_shell.impure_msg = "";

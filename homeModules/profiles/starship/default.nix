@@ -16,7 +16,6 @@ in
   imports = [
     ./format.nix
     ./nerd-fonts.nix
-    ./starship-jj.nix
   ];
 
   home.packages = [ starship-inits ];
@@ -69,6 +68,8 @@ in
         use_stdin = false;
         when = true;
       };
+
+      jj_metrics.disabled = true;
 
       kubernetes = {
         disabled = false;
