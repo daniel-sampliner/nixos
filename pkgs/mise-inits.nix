@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2025 Daniel Sampliner <samplinerD@gmail.com>
+# SPDX-FileCopyrightText: 2025, 2026 Daniel Sampliner <samplinerD@gmail.com>
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -17,6 +17,8 @@ runCommand pname
     export MISE_CACHE_DIR=''${TEMPDIR:?}/cache
     mkdir -p "$out/share/mise/shell_init"
     for sh in bash fish zsh; do
-      mise activate "$sh" >"$out/share/mise/shell_init/mise.$sh"
+      mise activate "$sh" \
+        | sed -e "/^export __MISE_ORIG_PATH=/d" -e "/^export PATH='/d" \
+        >"$out/share/mise/shell_init/mise.$sh"
     done
   ''
