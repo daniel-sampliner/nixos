@@ -26,6 +26,8 @@
             reuse
             typescript
             ;
+
+          inherit (pkgs.pkgsExtra) hm-sandbox;
         };
       };
     };
