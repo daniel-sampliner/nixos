@@ -19,7 +19,7 @@
 
     settings = {
       git = {
-        colocate = false;
+        colocate = true;
 
         private-commits =
           let
