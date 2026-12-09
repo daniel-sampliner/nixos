@@ -32,8 +32,7 @@ export interface Core {
   warning(message: string): void;
   error(message: string): void;
   setOutput(name: string, value: string): void;
-  startGroup(name: string): void;
-  endGroup(): void;
+  group<T>(name: string, fn: () => Promise<T>): Promise<T>;
   summary: Summary;
 }
 
