@@ -7,16 +7,18 @@
 // so nothing here survives compilation.
 
 export interface ExecOutput {
+  exitCode: number;
   stdout: string;
+  stderr: string;
+}
+
+export interface ExecOptions {
+  ignoreReturnCode?: boolean;
 }
 
 export interface Exec {
-  getExecOutput(commandLine: string, args?: string[]): Promise<ExecOutput>;
-  exec(
-    commandLine: string,
-    args?: string[],
-    options?: { ignoreReturnCode?: boolean },
-  ): Promise<number>;
+  getExecOutput(commandLine: string, args?: string[], options?: ExecOptions): Promise<ExecOutput>;
+  exec(commandLine: string, args?: string[], options?: ExecOptions): Promise<number>;
 }
 
 export interface Summary {

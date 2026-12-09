@@ -10,6 +10,21 @@ function slugify(name: string): string {
   return name.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/, "");
 }
 
+const MAX_STDERR_TAIL = 1024;
+const MAX_STDOUT_TAIL = 512;
+
+function boundedTail(text: string, max: number): string {
+  if (text.length <= max) return text.trim();
+  const sliced = text.slice(-max);
+  const first_newline = sliced.indexOf("\n");
+  return (first_newline === -1 ? sliced : sliced.slice(first_newline + 1)).trim();
+}
+
+function streamSection(label: string, text: string, max: number): string {
+  const body = boundedTail(text, max);
+  return body ? `${label} (tail):\n${body}` : "";
+}
+
 async function getIDTokenWithRetry(core: Core, audience: string, attempts = 5): Promise<string> {
   for (let i = 1; ; i++) {
     try {
@@ -93,13 +108,20 @@ export default async (
       );
     }
 
-    const ret = await exec.exec(copy_to, [...skopeo_args, `docker://${repository}:${tag}`], {
-      ignoreReturnCode: true,
-    });
-    if (ret !== 0) {
+    const push_args = [...skopeo_args, `docker://${repository}:${tag}`];
+    const push = await exec.getExecOutput(copy_to, push_args, { ignoreReturnCode: true });
+    if (push.exitCode !== 0) {
       any_failed = true;
       core.error(
-        `${copy_to} ${[...skopeo_args, `docker://${repository}:${tag}`].join(" ")} failed: ${ret}`,
+        [
+          `failed to push ${tag}`,
+          streamSection("stderr", push.stderr, MAX_STDERR_TAIL),
+          streamSection("stdout", push.stdout, MAX_STDOUT_TAIL),
+          `command: ${[copy_to, ...push_args].join(" ")}`,
+          `exit code: ${push.exitCode}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
       );
     } else {
       pushed_tags.push(`${repository}:${tag}`);
