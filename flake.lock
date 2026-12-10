@@ -4,11 +4,11 @@
       "flake": false,
       "locked": {
         "host": "gitlab-master.nvidia.com",
-        "lastModified": 1796911346,
-        "narHash": "sha256-TV2Jr/qe6MNYOo/9SsAX/hL1xrAzkipCZ7y1fdwXlpw=",
+        "lastModified": 1796944834,
+        "narHash": "sha256-iuWu2P7KV7ur9KggiHKHTLcJUSEL47+Uot+RhReCDck=",
         "owner": "dsampliner",
         "repo": "nix-config",
-        "rev": "330cbc7eb2d617cad4cf4b3a565f19e1f707603a",
+        "rev": "565fbfc1e377cd8cd1729f25a3c8358a2178e242",
         "type": "gitlab"
       },
       "original": {
