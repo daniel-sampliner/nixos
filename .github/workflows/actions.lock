@@ -8,19 +8,19 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/check.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/containers.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/dependabot-automerge.yaml':
         - 'actions/create-github-app-token@v3.4.0'
@@ -29,20 +29,20 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/homes.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/nix-update.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
         - 'actions/github-script@v9.0.0'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
     '.github/workflows/publish.yaml': []
     '.github/workflows/success.yaml': []
@@ -67,9 +67,9 @@ dependencies:
         commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
         owner_id: 44036562
         repo_id: 205262760
-    'cachix/cachix-action@v17':
-        ref: 'v17'
-        commit: 'sha1-38b082610b782e7e93e209c35fd730d399dee866'
+    'cachix/cachix-action@v18':
+        ref: 'v18'
+        commit: 'sha1-982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d'
         owner_id: 36824654
         repo_id: 211717886
     'cachix/install-nix-action@v32.1.0':
