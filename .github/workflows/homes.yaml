@@ -65,7 +65,7 @@ jobs:
 
       - uses: cachix/install-nix-action@v32.1.0
 
-      - uses: cachix/cachix-action@v17
+      - uses: cachix/cachix-action@v18
         with:
           name: ${{ github.repository_owner }}
           signingKey: ${{ inputs.cachix-push && secrets.CACHIX_SIGNING_KEY || '' }}
