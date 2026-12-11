@@ -20,6 +20,10 @@
       ;
   };
 
+  home.sessionVariables = {
+    KUBECTL_EXTERNAL_DIFF = "dyff between --omit-header --set-exit-code";
+  };
+
   programs.kubeswitch = {
     enable = true;
     enableBashIntegration = true;
