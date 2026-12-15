@@ -4,25 +4,28 @@
 
 {
   bubblewrap,
+  curl,
   fetchFromGitHub,
+  gitMinimal,
   lib,
   makeBinaryWrapper,
   nix-update-script,
   rustPlatform,
   versionCheckHook,
+  writableTmpDirAsHomeHook,
 }:
 rustPlatform.buildRustPackage (final: {
   pname = "ai-jail";
-  version = "2.2.1";
+  version = "3.9.0";
 
   src = fetchFromGitHub {
     owner = "akitaonrails";
     repo = final.pname;
     tag = "v${final.version}";
-    hash = "sha256-1Jxl05CJHWjciPwicYlCMXtsOSTLkNWnCod4KOjr6Wk=";
+    hash = "sha256-afqJ/AB4wfJvZlCOBM2nlItfgYNpDgRGxXdGRxxd+bg=";
   };
 
-  cargoHash = "sha256-LTK4lR+jgRwbA/8H2wQRIJUdlLWPN+EnRClP2RzRdqY=";
+  cargoHash = "sha256-w7g6it+A5fI5woM0CTy+6nBWtls/5a1BBwaBVsIIQkQ=";
 
   nativeBuildInputs = [
     bubblewrap
@@ -30,7 +33,13 @@ rustPlatform.buildRustPackage (final: {
   ];
 
   BWRAP_BIN = lib.getExe bubblewrap;
-  RUSTFLAGS = "--remap-path-prefix=$(builtins.storeDir}=/build";
+  RUSTFLAGS = "--remap-path-prefix=${builtins.storeDir}=/build";
+
+  nativeCheckInputs = [
+    curl
+    gitMinimal
+    writableTmpDirAsHomeHook
+  ];
 
   nativeInstallCheckInputs = [ versionCheckHook ];
   doInstallCheck = true;
