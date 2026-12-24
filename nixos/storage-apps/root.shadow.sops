@@ -1,0 +1,14 @@
+{
+	"data": "ENC[AES256_GCM,data:qL244fRtiePM75S/LEP2zO7odilJvyaLk/ABIljYHPZ7vKXVxHXBBQO9yxuucZTFXleE5Vl+n1AFkk7BJPbW5i7WwZYRb02VPNU=,iv:3Byc2np+vTrU9gpO6Dmwd+dq6GCv9V3Lteji/ScYHpM=,tag:6cmkMfZQQsZ7+uj5XpleOA==,type:str]",
+	"sops": {
+		"age": [
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IElmVCt4dyBCYzJz\nQW4rQ3QrN0pQV2hnMldpNTZ2SXRlck5IL0FoZmI1NXRoV0ZYb2g0ClQ3WWtyNmV4\nZittdzhkMFZ3M0pUd2dLTitrNXl0bXRkL3RFZXZoejZYaFEKLS0tIHF6NTF2VFJJ\ndEprdEhUWTlzYUc0UG5VRUNoQy9VNlhWNERxWVpPOUFWejgKuX7pxhnElBXi34JO\nbCL36nZgps1CVhqp+xNlNAkNq3EcRnfmnEQRiMgX1TMGy2+mi/N6EFklSJlVx2zJ\n0huAbw==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICy91yVuQqz557AreRSfco5EQBPAKtMD0kXtzu6fYgMX root@nixos"
+			}
+		],
+		"lastmodified": "2026-12-25T02:32:07Z",
+		"mac": "ENC[AES256_GCM,data:8Df93YUp1IiH1LzO8MgSB/aFp37iS+bbbCUHTupUDHBqVcArTglZuBqgUc2trSsu++s7F4yLsXSEInLmOc8Khvb1S0hIXhRWNQj3XWfcFh72glYhPKI37tiXSIw4uZ4VU8Rb2Z1CG2aybw8E5fPFDyOxIhpxNiWqJq9sxgmDeM8=,iv:BP2YMPzdV7ytKDijfpRGAK+uhCrAnMWQtzd5ekoygb0=,tag:aHW1lITHD5qrP7F59JbjDw==,type:str]",
+		"version": "3.13.3"
+	}
+}

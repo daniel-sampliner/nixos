@@ -37,6 +37,7 @@
         ./devShell.nix
         ./github.nix
         ./home
+        ./nixos
         ./nixpkgs.nix
         ./treefmt.nix
       ];
