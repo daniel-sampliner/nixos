@@ -11,11 +11,9 @@
 {
   imports = [
     "${modulesPath}/virtualisation/lxc-container.nix"
+    ./documentation.nix
     ./netdata
   ];
-
-  documentation.info.enable = true;
-  documentation.nixos.enable = true;
 
   nix = {
     channel.enable = false;
