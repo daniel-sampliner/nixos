@@ -11,6 +11,7 @@
 {
   imports = [
     "${modulesPath}/virtualisation/lxc-container.nix"
+    ./netdata
   ];
 
   documentation.info.enable = true;
