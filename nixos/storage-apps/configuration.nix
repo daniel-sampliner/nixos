@@ -13,33 +13,8 @@
     "${modulesPath}/virtualisation/lxc-container.nix"
     ./documentation.nix
     ./netdata
+    ./nix.nix
   ];
-
-  nix = {
-    channel.enable = false;
-    gc.automatic = true;
-    optimise.automatic = true;
-
-    registry.nixpkgs.to = {
-      type = "path";
-      path = lib.mkForce config.nixpkgs.flake.source;
-    };
-
-    settings = {
-      auto-optimise-store = true;
-
-      experimental-features = [
-        "flakes"
-        "nix-command"
-      ];
-
-      extra-ignored-acls = [
-        "system.posix_acl_access"
-        "system.posix_acl_default"
-        "system.richacl"
-      ];
-    };
-  };
 
   networking = {
     dhcpcd.enable = false;
