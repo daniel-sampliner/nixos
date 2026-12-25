@@ -36,15 +36,9 @@ export interface Core {
   summary: Summary;
 }
 
-export interface Io {
-  mkdirP(path: string): Promise<void>;
-  which(tool: string, check?: boolean): Promise<string>;
-}
-
 export interface GitHub {
   graphql<T>(query: string, variables: Record<string, unknown>): Promise<T>;
 }
 
 export type CoreExec = { core: Core; exec: Exec };
 export type ExecGitHub = { exec: Exec; github: GitHub };
-export type ExecIo = { exec: Exec; io: Io };

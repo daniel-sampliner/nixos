@@ -2,18 +2,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// `exec` and `io` are the github-script helpers, injected into start(): this
-// repo has no node_modules, so `@actions/*` resolves only inside the action's
-// own bundle. Neither identifier is valid before start() runs.
+// Self-contained module: no node_modules, only Node built-ins. It runs directly
+// as a CLI (`node nix-cache-server.ts <socket-path> <cache-directory>`) and
+// exports `start()` for importers. `mkdtempDisposable` needs Node 24.
 
 import { Buffer } from "node:buffer";
-import { basename } from "node:path";
+import { basename, delimiter, resolve } from "node:path";
 import { createServer } from "node:http";
-import { mkdtempDisposable, open, rename, stat } from "node:fs/promises";
+import { access, constants, mkdir, mkdtempDisposable, open, rename, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-
-import type { Exec, ExecIo, Io } from "./action_helpers.ts";
+import { StringDecoder } from "node:string_decoder";
+import { pathToFileURL } from "node:url";
 
 const BATCH_SIZE = 16;
 const IDLE_MS = 5000;
@@ -29,11 +29,15 @@ let inFlight: Promise<void> | null = null;
 let shuttingDown = false;
 const batch = new Set<string>();
 
-// start() assigns all three before it calls server.listen, and every reader
+// start() assigns cacheDir before it calls server.listen, and every reader
 // below runs after that assignment.
-let exec: Exec | null = null;
-let io: Io | null = null;
 let cacheDir: string | null = null;
+
+interface CommandOutput {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
 
 interface CaInfo {
   method: string;
@@ -70,6 +74,90 @@ async function pool<T>(items: T[], limit: number, fn: (item: T) => Promise<void>
       }
     }),
   );
+}
+
+// Node has no `which(1)`: search PATH for an executable regular file and return
+// its absolute path, so `[command]` logs and errors name the resolved binary.
+// Rejects when no PATH entry holds one.
+async function which(tool: string): Promise<string> {
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    if (!dir) continue;
+    const candidate = resolve(dir, tool);
+    try {
+      const info = await stat(candidate);
+      if (!info.isFile()) continue;
+      await access(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // Not in this PATH entry: try the next one.
+    }
+  }
+  throw new Error(`Unable to locate executable file: ${tool}`);
+}
+
+// The @actions/exec spawn-failure wording, kept verbatim so readers of the old
+// helper's failures still match.
+function spawnFailed(toolPath: string, err: unknown): Error {
+  const message = err instanceof Error ? err.message : String(err);
+  return new Error(
+    `There was an error when attempting to execute the process '${toolPath}'. This may indicate the process failed to start. Error: ${message}`,
+  );
+}
+
+// Local replacement for the injected metadata helper. The live log must stay
+// the same: the resolved `[command]` line, stdout on stdout, and stderr on
+// stdout too (the injected helper ran with failOnStdErr unset). The two streams
+// are still captured separately, so stderr cannot corrupt the JSON that
+// runFlush() parses out of stdout.
+async function getExecOutput(commandLine: string, args: string[]): Promise<CommandOutput> {
+  let toolPath: string;
+  try {
+    toolPath = await which(commandLine);
+  } catch (err) {
+    throw spawnFailed(commandLine, err);
+  }
+
+  console.log(`[command]${toolPath} ${args.join(" ")}`);
+  const child = spawn(toolPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+
+  // A multibyte character can be split across chunks: the decoders hold the
+  // partial bytes and release them on end().
+  const stdoutDecoder = new StringDecoder("utf8");
+  const stderrDecoder = new StringDecoder("utf8");
+  let stdout = "";
+  let stderr = "";
+
+  child.stdout.on("data", (chunk: Buffer) => {
+    stdout += stdoutDecoder.write(chunk);
+    process.stdout.write(chunk);
+  });
+  child.stderr.on("data", (chunk: Buffer) => {
+    stderr += stderrDecoder.write(chunk);
+    process.stdout.write(chunk);
+  });
+
+  // Wait for `close`, not `exit`: it fires after both streams have ended, so
+  // every byte is captured. A spawn `error` is followed by `close`, so settle
+  // the promise once and ignore the second event.
+  return new Promise<CommandOutput>((resolveOutput, reject) => {
+    let settled = false;
+    child.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      reject(spawnFailed(toolPath, err));
+    });
+    child.on("close", (code) => {
+      if (settled) return;
+      settled = true;
+      stdout += stdoutDecoder.end();
+      stderr += stderrDecoder.end();
+      if (code !== 0) {
+        reject(new Error(`The process '${toolPath}' failed with exit code ${code}`));
+        return;
+      }
+      resolveOutput({ exitCode: 0, stdout, stderr });
+    });
+  });
 }
 
 // narinfo knows only `text` and `fixed` (recursive) CA prefixes, so the two
@@ -169,13 +257,13 @@ class NarInfo {
       return;
     }
 
-    await io!.mkdirP(`${dir}/nar`);
+    await mkdir(`${dir}/nar`, { recursive: true });
     await using tmpDir = await mkdtempDisposable(`${dir}/nar/tmp`);
     const filePath = `${tmpDir.path}/${this.narHash}.nar`;
     {
       await using file = await open(filePath, "w");
 
-      const cmd = await io!.which("nix", true);
+      const cmd = await which("nix");
       const args = ["--offline", "store", "dump-path", this.storePath];
 
       console.log(`[command]${cmd} ${args.join(" ")}`);
@@ -198,7 +286,7 @@ class NarInfo {
     if (await fileExists(`${dir}/${filename}`)) return;
 
     await this.dump(dir);
-    await io!.mkdirP(dir);
+    await mkdir(dir, { recursive: true });
     await using tmpDir = await mkdtempDisposable(`${dir}/tmp`);
     {
       await using file = await open(`${tmpDir.path}/${filename}`, "w");
@@ -283,7 +371,7 @@ async function runFlush(): Promise<void> {
     const cmd = "nix";
     const args = ["--offline", "path-info", "--json", "--json-format", "2"];
     args.push(...paths);
-    const ret = await exec!.getExecOutput(cmd, args);
+    const ret = await getExecOutput(cmd, args);
 
     const info: Record<string, PathInfo> = JSON.parse(ret.stdout).info ?? {};
 
@@ -392,18 +480,10 @@ async function shutdown(reason: string): Promise<void> {
   console.log("drained, exiting");
 }
 
-// Entrypoint. The caller is a github-script background step, which supplies
-// `exec` and `io` and awaits this before the job proceeds:
-//   await start(sockPath, cacheDir, { exec, io });
-// Resolves once the socket is listening. The process then stays busy until the
-// step is cancelled; SIGINT/SIGTERM and POST /shutdown drive shutdown().
-export async function start(
-  sockPath: string,
-  cacheDirArg: string,
-  { exec: execArg, io: ioArg }: ExecIo,
-) {
-  exec = execArg;
-  io = ioArg;
+// Entrypoint. Resolves with the listening server once the socket is bound. The
+// process then stays busy on the listening handle until SIGINT/SIGTERM or
+// POST /shutdown drives shutdown() and the event loop drains.
+export async function start(sockPath: string, cacheDirArg: string) {
   cacheDir = cacheDirArg;
 
   process.on("SIGTERM", shutdown);
@@ -420,4 +500,19 @@ export async function start(
   });
 
   return server;
+}
+
+// Direct-execution guard: only `node nix-cache-server.ts <socket-path>
+// <cache-directory>` parses arguments and listens. An import gets no side
+// effects. A listen failure rejects this top-level await and exits non-zero.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [sockPath, cacheDirArg, ...extra] = process.argv.slice(2);
+  if (!sockPath || !cacheDirArg || extra.length > 0) {
+    console.error(
+      "Usage: node .github/workflows/scripts/nix-cache-server.ts <socket-path> <cache-directory>",
+    );
+    process.exitCode = 1;
+  } else {
+    await start(sockPath, cacheDirArg);
+  }
 }

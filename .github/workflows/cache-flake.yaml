@@ -49,14 +49,17 @@ jobs:
           name: ${{ github.repository_owner }}
           signingKey: ${{ github.ref_name == 'main' && secrets.CACHIX_SIGNING_KEY || '' }}
 
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 24
+
       - name: run nix cache server
-        uses: actions/github-script@v9.0.0
         id: nix-cache-server
         background: true
-        with:
-          script: |
-            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/nix-cache-server.ts`);
-            await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.INPUTS_CACHE_DIR, { exec, io });
+        run: |-
+          node "${GITHUB_WORKSPACE:?}/.github/workflows/scripts/nix-cache-server.ts" \
+            "${GH_CACHE_POST_BUILD_HOOK_DIR:?}/socket" \
+            "${INPUTS_CACHE_DIR:?}"
 
       - name: use nix cache server
         env:
