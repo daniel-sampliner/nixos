@@ -26,6 +26,16 @@
         "system.posix_acl_default"
         "system.richacl"
       ];
+
+      substituters = [
+        "https://daniel-sampliner.cachix.org"
+        "https://nix-community.cachix.org"
+      ];
+
+      trusted-public-keys = [
+        "daniel-sampliner.cachix.org-1:ADAoo+hx2E7R87SB0xQfD8/uYc+zTl0T/emwDJimOUQ="
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      ];
     };
   };
 }
