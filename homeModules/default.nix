@@ -3,20 +3,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 { lib, ... }:
-let
-  defaultNix =
-    path: lib.fileset.fileFilter ({ name, type, ... }: name == "default.nix" && type == "regular") path;
-
-  modules = lib.trivial.pipe ./profiles [
-    defaultNix
-    (lib.fileset.union ./default.nix)
-    (lib.fileset.difference (defaultNix ./.))
-    (lib.fileset.toList)
-  ];
-in
 {
-  imports = modules ++ [
-    ./nvim_runtime.nix
-    ./profiles
+  imports = lib.trivial.pipe ./. [
+    builtins.readDir
+
+    (lib.attrsets.filterAttrs (
+      name: type: name != "default.nix" && type == "regular" || type == "directory"
+    ))
+
+    (lib.attrsets.mapAttrsToList (name: _: ./. + "/${name}"))
+    (builtins.map lib.filesystem.resolveDefaultNix)
   ];
 }
