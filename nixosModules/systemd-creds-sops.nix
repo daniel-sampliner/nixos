@@ -80,6 +80,36 @@ in
 
         serviceConfig = {
           ExecStart = "${lib.getExe cfg.pkg} -dir ${cfg.dir}";
+
+          DynamicUser = true;
+          User = unitName;
+
+          CapabilityBoundingSet = "";
+          LockPersonality = true;
+          NoNewPrivileges = true;
+          PrivateDevices = true;
+          PrivateNetwork = true;
+          PrivateUsers = "self";
+          ProcSubset = "pid";
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectProc = "invisible";
+          RestrictAddressFamilies = "AF_UNIX";
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          SystemCallArchitectures = "native";
+          SystemCallErrorNumber = "EPERM";
+
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged @resources @setuid"
+          ];
+
+          UMask = "0177";
         };
 
         unitConfig.RefuseManualStart = true;
