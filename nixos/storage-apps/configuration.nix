@@ -14,6 +14,7 @@
     ./documentation.nix
     ./netdata
     ./nix.nix
+    ./tailscale.nix
   ];
 
   networking = {
