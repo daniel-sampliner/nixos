@@ -7,8 +7,11 @@
 set -eu
 
 cachix_post_build_hook=
-if [[ ${CACHIX_PUSH:-} == true && -n ${CACHIX_DAEMON_DIR:-} ]]; then
-	cachix_post_build_hook=$CACHIX_DAEMON_DIR/post-build-hook.sh
+if [[ ${CACHIX_PUSH:-} == true && -n ${NIX_USER_CONF_FILES:-} ]]; then
+	# cachix-action v18 saves the daemon dir in action state only. It still
+	# prepends its own nix.conf to NIX_USER_CONF_FILES.
+	cachix_post_build_hook=${NIX_USER_CONF_FILES%%:*}
+	cachix_post_build_hook=${cachix_post_build_hook%/*}/post-build-hook.sh
 fi
 export CACHIX_POST_BUILD_HOOK=$cachix_post_build_hook
 
