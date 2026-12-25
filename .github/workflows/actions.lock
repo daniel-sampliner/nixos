@@ -44,6 +44,12 @@ workflows:
         - 'actions/github-script@v9.0.0'
         - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.1'
+    '.github/workflows/nixos.yaml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/github-script@v9.0.0'
+        - 'cachix/cachix-action@v18'
+        - 'cachix/install-nix-action@v32.1.1'
     '.github/workflows/publish.yaml': []
     '.github/workflows/success.yaml': []
 dependencies:

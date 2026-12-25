@@ -61,6 +61,21 @@ jobs:
     secrets:
       CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
 
+  nixos:
+    uses: ./.github/workflows/nixos.yaml
+    permissions:
+      contents: read
+
+    needs:
+      - gen-matrix
+
+    with:
+      nixoses: ${{ needs.gen-matrix.outputs.nixoses }}
+      cachix-push: true
+
+    secrets:
+      CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
+
   success:
     uses: ./.github/workflows/success.yaml
     if: ${{ !cancelled() }}
@@ -70,6 +85,7 @@ jobs:
       - containers
       - gen-matrix
       - homes
+      - nixos
 
     with:
       results: ${{ toJSON(needs.*.result) }}

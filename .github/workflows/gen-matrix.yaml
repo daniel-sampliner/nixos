@@ -15,6 +15,10 @@ on:
         description: JSON array of home configuration names
         value: ${{ jobs.gen-matrix.outputs.homes }}
 
+      nixoses:
+        description: JSON array of NixOS configuration names
+        value: ${{ jobs.gen-matrix.outputs.nixoses }}
+
     secrets:
       CACHIX_SIGNING_KEY:
         description: Cachix signing key; omit for a pull-only cache client
@@ -32,6 +36,7 @@ jobs:
     outputs:
       ctrs: ${{ steps.outputs.outputs.ctrs }}
       homes: ${{ steps.outputs.outputs.homes }}
+      nixoses: ${{ steps.outputs.outputs.nixoses }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -40,8 +45,8 @@ jobs:
         id: cache
         with:
           path: ~/.cache/nix
-          key: nix-gen-matrix-v2-${{ hashFiles('flake.lock') }}
-          restore-keys: nix-gen-matrix-v2-
+          key: nix-gen-matrix-v3-${{ hashFiles('flake.lock') }}
+          restore-keys: nix-gen-matrix-v3-
 
       - name: set nix store cache env
         run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
@@ -75,4 +80,4 @@ jobs:
         with:
           script: |-
             const { default: script } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/gen_matrix.ts`);
-            await script({ ctrs: ".#containers.entries", homes: ".#homeConfigurations" }, { core, exec });
+            await script({ ctrs: ".#containers.entries", homes: ".#homeConfigurations", nixoses: ".#nixosConfigurations" }, { core, exec });

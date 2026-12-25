@@ -4,7 +4,7 @@
 
 import type { CoreExec } from "./action_helpers.ts";
 
-type Installables = { ctrs: string; homes: string };
+type Installables = { ctrs: string; homes: string; nixoses: string };
 
 export default async (installables: Installables, { core, exec }: CoreExec): Promise<void> => {
   await Promise.all(

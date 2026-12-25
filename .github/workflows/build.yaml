@@ -56,6 +56,18 @@ jobs:
       homes: ${{ needs.gen-matrix.outputs.homes }}
       cachix-push: false
 
+  nixos:
+    uses: ./.github/workflows/nixos.yaml
+    permissions:
+      contents: read
+
+    needs:
+      - gen-matrix
+
+    with:
+      nixoses: ${{ needs.gen-matrix.outputs.nixoses }}
+      cachix-push: false
+
   success:
     uses: ./.github/workflows/success.yaml
     if: ${{ !cancelled() }}
@@ -65,6 +77,7 @@ jobs:
       - containers
       - gen-matrix
       - homes
+      - nixos
 
     with:
       results: ${{ toJSON(needs.*.result) }}

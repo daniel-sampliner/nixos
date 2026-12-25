@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sampliner <samplinerD@gmail.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: nixos
+
+on:
+  workflow_call:
+    inputs:
+      nixoses:
+        description: JSON array of NixOS configuration names
+        required: true
+        type: string
+
+      cachix-push:
+        description: Push built paths to Cachix; the local nix store cache always runs
+        type: boolean
+        default: false
+
+    secrets:
+      CACHIX_SIGNING_KEY:
+        description: Cachix signing key; omit for a pull-only cache client
+        required: false
+
+permissions: {}
+
+jobs:
+  nixos:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        nixos: ${{ fromJSON(inputs.nixoses) }}
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: set nix store cache env
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-env.sh"
+
+      - uses: actions/cache@v6.1.0
+        id: cache
+        with:
+          path: |
+            ${{ env.CACHE_DIR }}
+            ~/.cache/nix
+          key: nix-nixos-v3-${{ matrix.nixos }}-${{ hashFiles('flake.lock') }}
+          restore-keys: |
+            nix-nixos-v3-${{ matrix.nixos }}-
+
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ env.INPUTS_CACHE_DIR }}
+          key: nix-flake-inputs
+          restore-keys: |
+            nix-flake-inputs-${{ hashFiles('flake.lock') }}-
+            nix-flake-inputs-
+
+      - name: ensure nix store cache is runner-writable
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-dir.sh" "$CACHE_DIR" "$INPUTS_CACHE_DIR"
+
+      - uses: cachix/install-nix-action@v32.1.1
+
+      - uses: cachix/cachix-action@v18
+        with:
+          name: ${{ github.repository_owner }}
+          signingKey: ${{ inputs.cachix-push && secrets.CACHIX_SIGNING_KEY || '' }}
+
+      - name: run nix cache server
+        uses: actions/github-script@v9.0.0
+        id: nix-cache-server
+        background: true
+        with:
+          script: |
+            const { start } = await import(`${process.env.GITHUB_WORKSPACE}/.github/workflows/scripts/nix-cache-server.ts`);
+            await start(`${process.env.GH_CACHE_POST_BUILD_HOOK_DIR}/socket`, process.env.CACHE_DIR, { exec, io });
+
+      - name: use nix cache server
+        env:
+          CACHIX_PUSH: ${{ inputs.cachix-push }}
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/use-nix-cache-server.sh"
+
+      - name: build
+        env:
+          NIXOS: ${{ matrix.nixos }}
+        run: |-
+          nix -L build --print-out-paths \
+            ".#nixosConfigurations.\"${NIXOS:?}\".config.system.build.toplevel" \
+            > >(tee "${RUNNER_TEMP:?}/built_paths.txt")
+
+      - name: stop nix cache server
+        if: ${{ always() }}
+        run: bash "${GITHUB_WORKSPACE:?}/.github/workflows/nix-cache-server-teardown.sh"
+
+      - name: wait for nix cache server
+        wait: nix-cache-server
+
+      - name: prune nix store cache
+        if: ${{ always() }}
+        run: |-
+          bash "${GITHUB_WORKSPACE:?}/.github/workflows/prune-nix-cache.sh" \
+            "${CACHE_DIR:?}" \
+            <"${RUNNER_TEMP:?}/built_paths.txt"
