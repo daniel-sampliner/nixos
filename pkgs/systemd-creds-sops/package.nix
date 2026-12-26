@@ -10,7 +10,7 @@ buildGoModule (final: {
   version = "0-unstable";
 
   src = ./.;
-  vendorHash = "sha256-zGFDwzCue/CNWvySIyNbLZhoXceLmkdJDwe4VJ9q+XY=";
+  vendorHash = "sha256-B1XztEhHYBi2QGF5oRK/AmDGzE+/l+/bKdh47n7FD7c=";
 
   meta.mainProgram = final.pname;
 })
