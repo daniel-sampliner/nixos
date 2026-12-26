@@ -154,4 +154,8 @@
       };
     };
   };
+
+  programs.zsh.completionInit = ''
+    _jj
+  '';
 }
