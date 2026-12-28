@@ -8,6 +8,7 @@ const builtin = @import("builtin");
 const config = @import("config");
 const scoped = @import("logger").logger;
 const sd_bus = @import("sd_bus");
+const sd_notify = @import("sd_notify");
 
 pub const std_options: std.Options = .{
     .log_level = if (config.log_level) |ll| @fromBackingInt(@intCast(ll)) else std.log.default_level,
@@ -86,7 +87,7 @@ pub fn main(init: std.process.Init) !void {
     try monitor.init(.monitor, dbus_addr);
     defer monitor.free();
 
-    if (init.environ_map.get("NOTIFY_SOCKET")) |s| try ready(init.io, s);
+    try sd_notify.notify(false, "READY=1");
 
     var call_cookies = std.AutoHashMap(u64, void).init(allocator);
     defer call_cookies.deinit();
@@ -128,96 +129,6 @@ pub fn main(init: std.process.Init) !void {
 
         try monitor.wait(std.math.maxInt(u64));
     }
-}
-
-const ready_msg = "READY=1" ++ "\n";
-
-fn ready(io: std.Io, socket_path: []const u8) !void {
-    const path = switch (socket_path[0]) {
-        '/', 0 => socket_path,
-        '@' => blk: {
-            var buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-            var p = buf[0..socket_path.len];
-            p[0] = 0;
-            @memcpy(p[1..], socket_path[1..]);
-            std.log.debug(
-                "{f} => {f}",
-                .{
-                    std.ascii.hexEscape(socket_path, .upper),
-                    std.ascii.hexEscape(p, .upper),
-                },
-            );
-            break :blk p;
-        },
-        else => return error.AddressFamilyNotSupported,
-    };
-
-    const addr: std.Io.net.UnixAddress = try .init(path[0..socket_path.len]);
-    const stream = try addr.connect(io, .{ .mode = .dgram });
-    errdefer stream.close(io);
-
-    var w = stream.writer(io, &.{});
-    try w.interface.writeAll(ready_msg);
-}
-
-test "ready" {
-    const io = std.testing.io;
-    const logger = scoped(.ready);
-
-    const sock_path = blk: {
-        var random_bytes: [12]u8 = undefined;
-        io.random(&random_bytes);
-        var suffix: [std.base64.url_safe.Encoder.calcSize(random_bytes.len)]u8 = undefined;
-        _ = std.base64.url_safe.Encoder.encode(&suffix, &random_bytes);
-        break :blk try std.fmt.allocPrint(std.testing.allocator, "\x00notify-cancel-test.{s}", .{&suffix});
-    };
-    defer std.testing.allocator.free(sock_path);
-    logger.info("path: {f}", .{std.ascii.hexEscape(sock_path, .upper)});
-
-    const addr: std.Io.net.UnixAddress = try .init(sock_path);
-    var server = try addr.bind(io, .{ .mode = .dgram });
-    defer server.close(io);
-
-    var client_task = try io.concurrent(ready, .{ io, sock_path });
-    defer client_task.cancel(io) catch |err|
-        scoped(.@"ready.client_task").err("cancel err: {}", .{err});
-
-    var buf: [ready_msg.len]u8 = undefined;
-    const msg = try server.receive(io, &buf);
-    const got = msg.data;
-
-    try std.testing.expectEqualStrings(ready_msg, got);
-
-    try client_task.await(io);
-}
-
-fn testReadyRead(io: std.Io, server: *std.Io.net.Server, buf: *[]u8) error{Canceled}!void {
-    const logger = scoped(.testReadyRead);
-
-    const stream = server.accept(io) catch |err| {
-        logger.err("failed to accept: {}", .{err});
-        return error.Canceled;
-    };
-
-    defer stream.close(io);
-    defer stream.shutdown(io, .recv) catch {};
-    stream.shutdown(io, .send) catch {};
-
-    var r = stream.reader(io, buf.*);
-    const msg = r.interface.takeDelimiter('\n') catch |err| {
-        logger.err("failed to read: {}", .{err});
-        return error.Canceled;
-    };
-    buf.len = if (msg) |m| m.len else 0;
-}
-
-fn testReadyWrite(io: std.Io, sock_path: []const u8) error{Canceled}!void {
-    const logger = scoped(.testReadyWrite);
-
-    ready(io, sock_path) catch |err| {
-        logger.err("{}", .{err});
-        return error.Canceled;
-    };
 }
 
 fn handleCall(

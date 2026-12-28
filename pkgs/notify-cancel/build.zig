@@ -29,7 +29,15 @@ pub fn build(b: *std.Build) void {
     sd_bus_mod.addImport("logger", logger_mod);
     sd_bus_mod.linkSystemLibrary("libsystemd", .{});
 
-    const patched_std_lib = patchStdLib(b);
+    const sd_notify_mod = b.createModule(.{
+        .root_source_file = b.path("src/sd_notify/root.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+
+    sd_notify_mod.addImport("logger", logger_mod);
+    sd_notify_mod.linkSystemLibrary("libsystemd", .{});
 
     const exe_mod = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
@@ -40,6 +48,7 @@ pub fn build(b: *std.Build) void {
 
     exe_mod.addImport("logger", logger_mod);
     exe_mod.addImport("sd_bus", sd_bus_mod);
+    exe_mod.addImport("sd_notify", sd_notify_mod);
     exe_mod.linkSystemLibrary("libsystemd", .{});
 
     const app_filter = b.option(
@@ -71,12 +80,12 @@ pub fn build(b: *std.Build) void {
 
     const options_mod = options.createModule();
     sd_bus_mod.addImport("config", options_mod);
+    sd_notify_mod.addImport("config", options_mod);
     exe_mod.addImport("config", options_mod);
 
     const exe = b.addExecutable(.{
         .name = "notify_cancel",
         .root_module = exe_mod,
-        .zig_lib_dir = patched_std_lib,
     });
 
     b.installArtifact(exe);
@@ -103,7 +112,6 @@ pub fn build(b: *std.Build) void {
     const exe_unit_tests = b.addTest(.{
         .root_module = exe_mod,
         .filters = test_filters,
-        .zig_lib_dir = patched_std_lib,
     });
 
     const run_sd_bus_unit_tests = b.addRunArtifact(sd_bus_unit_tests);
@@ -155,27 +163,4 @@ pub fn build(b: *std.Build) void {
 
     const fmt_step = b.step("fmt", "Format source code");
     fmt_step.dependOn(&run_zig_fmt.step);
-}
-
-fn patchStdLib(b: *std.Build) std.Build.LazyPath {
-    const src = std.Build.LazyPath.zig_lib;
-
-    const patch_wf = b.addWriteFiles();
-    _ = patch_wf.addCopyDirectory(b.path("patch_stdlib/patches"), "", .{ .include_extensions = &.{".patch"} });
-
-    const run = b.addSystemCommand(&.{"bash"});
-    run.addFileArg(b.path("patch_stdlib/run.sh"));
-
-    if (b.graph.verbose) run.addArg("-v");
-
-    run.addArg("-s");
-    run.addDirectoryArg(src);
-
-    run.addArg("-p");
-    run.addDirectoryArg(patch_wf.getDirectory());
-
-    run.addArg("-o");
-    const out = run.addOutputDirectoryArg("out");
-
-    return out.path(b, "lib");
 }
